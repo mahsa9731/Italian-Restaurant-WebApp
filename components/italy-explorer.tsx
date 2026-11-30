@@ -1,8 +1,8 @@
-import { CakeSlice, Compass, CookingPot, Pizza, Salad } from "lucide-react";
+import { CakeSlice, Compass, CookingPot, CupSoda, Pizza, Salad } from "lucide-react";
 
 import { categories, type CategoryId } from "@/lib/menu";
 
-const categoryIcons = { pasta: CookingPot, pizza: Pizza, antipasti: Salad, dessert: CakeSlice };
+const categoryIcons = { pasta: CookingPot, pizza: Pizza, antipasti: Salad, dessert: CakeSlice, drinks: CupSoda };
 
 export function ItalyExplorer({
   activeCategory,

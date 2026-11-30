@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { CookingPot, MapPin, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
+import { MapPin, Utensils } from "lucide-react";
 
+import { CartContents } from "@/components/cart-contents";
 import { CategoryBackdrop } from "@/components/category-backdrop";
 import { MenuControls } from "@/components/menu-controls";
 import { DishCustomizer } from "@/components/dish-customizer";
@@ -13,11 +14,10 @@ import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-nav
 import { DishCard } from "@/components/dish-card";
 import { DishStory } from "@/components/dish-story";
 import { ItalyExplorer } from "@/components/italy-explorer";
-import { Price } from "@/components/price";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  cartLineKey, cartLinePrice, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, getToppings, restaurants, restoreCart, toppings,
+  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurants, restoreCart, toppings,
   type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
 
@@ -28,6 +28,10 @@ type MenuDialog =
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
   | { kind: "story"; dishId: Dish["id"] };
 
+type MenuFeedback =
+  | { kind: "added"; dishId: Dish["id"]; lineKey: string }
+  | { kind: "saved"; dishId: Dish["id"] };
+
 export function Menu() {
   const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
   const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
@@ -36,7 +40,7 @@ export function Menu() {
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [restored, setRestored] = useState(false);
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState<MenuFeedback | null>(null);
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
@@ -65,7 +69,14 @@ export function Menu() {
     ? restaurant.menu.find(({ dishId }) => dishId === customization.dishId)?.price ?? 0
     : 0;
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
-  const grandTotal = cart.reduce((sum, item) => sum + cartLinePrice(item) * item.quantity, 0);
+  const addedQuantity = feedback?.kind === "added"
+    ? cart.find((line) => cartLineKey(line) === feedback.lineKey)?.quantity ?? 0
+    : 0;
+  const feedbackText = feedback?.kind === "saved"
+    ? "تاپینگ‌های " + getDish(feedback.dishId).name + " ذخیره شد"
+    : feedback?.kind === "added" && addedQuantity > 0
+      ? getDish(feedback.dishId).name + " به سبد اضافه شد · " + formatNumber(addedQuantity) + " عدد از این سفارش"
+      : "";
 
   useEffect(() => {
     try {
@@ -87,9 +98,9 @@ export function Menu() {
 
   useEffect(() => {
     if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(""), 2800);
+    const timer = window.setTimeout(() => setFeedback(null), 2800);
     return () => window.clearTimeout(timer);
-  }, [feedback, cartCount]);
+  }, [feedback]);
 
   useEffect(() => () => window.clearTimeout(previewTimer.current), []);
 
@@ -147,6 +158,7 @@ export function Menu() {
     dialogOpener.current = opener;
     window.clearTimeout(previewTimer.current);
     setPreviewDishId(null);
+    if (nextDialog.kind === "cart") setFeedback(null);
     setDialog(nextDialog);
   }
 
@@ -204,7 +216,7 @@ export function Menu() {
     if (!customization) return;
     const key = restaurantId + "/" + customization.dishId;
     setSelections((current) => ({ ...current, [key]: customization.selectedIds }));
-    setFeedback("تاپینگ‌های " + getDish(customization.dishId).name + " ذخیره شد");
+    setFeedback({ kind: "saved", dishId: customization.dishId });
     setDialog(null);
   }
 
@@ -226,7 +238,7 @@ export function Menu() {
       }
       return current.map((item) => cartLineKey(item) === key ? { ...item, quantity: item.quantity + 1 } : item);
     });
-    setFeedback(getDish(dishId).name + " به سبد اضافه شد");
+    setFeedback({ kind: "added", dishId, lineKey: key });
   }
 
   function updateQuantity(key: string, delta: number) {
@@ -264,6 +276,7 @@ export function Menu() {
                 preference={preference}
                 sort={sort}
                 count={activeMenu.length}
+                countLabel={categoryId === "drinks" ? "نوشیدنی" : "غذا"}
                 onPreference={setPreference}
                 onSort={setSort}
                 onReset={() => { setPreference("all"); setSort("menu"); }}
@@ -302,6 +315,7 @@ export function Menu() {
             onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
             canCustomize={canCustomize}
+            storyLabel={categoryId === "drinks" ? "داستان نوشیدنی" : "داستان غذا"}
             onDishAction={openVisibleDish}
           />
         </div>
@@ -316,7 +330,7 @@ export function Menu() {
           </div>
         )}
 
-        <div role="status" className={feedback ? "cart-feedback" : "sr-only"}>{feedback}</div>
+        <div role="status" className={feedbackText ? "cart-feedback" : "sr-only"}>{feedbackText}</div>
 
         <DialogContent
           className={customization ? "menu-dialog menu-theme customize-dialog" : "menu-dialog menu-theme"}
@@ -386,52 +400,7 @@ export function Menu() {
           )}
 
           {dialog?.kind === "cart" && (
-            <>
-              <DialogTitle className="dialog-heading">سبد سفارش</DialogTitle>
-              <DialogDescription className="dialog-description">
-                غذاها و تاپینگ‌هایی که انتخاب کردی.
-              </DialogDescription>
-              {cart.length === 0 ? (
-                <div className="cart-empty">
-                  <CookingPot size={32} strokeWidth={1.4} aria-hidden="true" />
-                  <p>سبد سفارش هنوز خالیه.</p>
-                </div>
-              ) : (
-                <>
-                  <ul className="cart-lines">
-                    {cart.map((item) => {
-                      const itemDish = getDish(item.dishId);
-                      const itemRestaurant = restaurants.find(({ id }) => id === item.restaurantId)!;
-                      const itemToppings = getToppings(item.toppingIds);
-                      const key = cartLineKey(item);
-                      return (
-                        <li key={key} className="cart-line">
-                          <div>
-                            <p className="text-sm text-muted-foreground">رستوران {itemRestaurant.name}</p>
-                            <strong className="font-bold">{itemDish.name}</strong>
-                            {itemToppings.length > 0 && (
-                              <p className="text-sm text-muted-foreground">{itemToppings.map(({ name }) => name).join("، ")}</p>
-                            )}
-                          </div>
-                          <Price value={cartLinePrice(item) * item.quantity} />
-                          <div className="cart-quantity" aria-label={"تعداد " + itemDish.name}>
-                            <Button variant="outline" size="icon" type="button" aria-label={"افزایش تعداد " + itemDish.name}
-                              onClick={() => updateQuantity(key, 1)}><Plus size={15} /></Button>
-                            <bdi>{formatNumber(item.quantity)}</bdi>
-                            <Button variant="outline" size="icon" type="button" aria-label={item.quantity === 1 ? "حذف " + itemDish.name : "کاهش تعداد " + itemDish.name}
-                              onClick={() => updateQuantity(key, -1)}><Minus size={15} /></Button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <div className="cart-total" aria-live="polite">
-                    <strong>جمع سبد</strong>
-                    <Price value={grandTotal} />
-                  </div>
-                </>
-              )}
-            </>
+            <CartContents items={cart} count={cartCount} onQuantityChange={updateQuantity} />
           )}
         </DialogContent>
       </Dialog>

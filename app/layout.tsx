@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "میز ایتالیایی | منوی سه رستوران",
-  description: "پاستا، پیتزا، پیش‌غذا و دسر ایتالیایی را مرور کنید و با داستان و طعم هر غذا آشنا شوید.",
+  description: "پاستا، پیتزا، پیش‌غذا، دسر و نوشیدنی ایتالیایی را مرور کنید و با داستان و طعم هر غذا آشنا شوید.",
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };

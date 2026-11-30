@@ -44,7 +44,7 @@ export function MenuHeader({
             onClick={(event) => onSearch(event.currentTarget)}
           >
             <Search size={19} aria-hidden="true" />
-            <span className="search-trigger-label">جست‌وجوی غذا</span>
+            <span className="search-trigger-label">جست‌وجوی منو</span>
           </Button>
           <Button
             type="button"
@@ -69,8 +69,9 @@ export function MenuShortcuts({
   onRestaurants,
   onCart,
   canCustomize,
+  storyLabel,
   onDishAction,
-}: NavigationActions & { canCustomize: boolean; onDishAction: (opener: HTMLElement) => void }) {
+}: NavigationActions & { canCustomize: boolean; storyLabel: string; onDishAction: (opener: HTMLElement) => void }) {
   return (
     <nav className="menu-shortcuts" aria-label="میان‌برهای منو">
       <a href="#italy" className="shortcut">
@@ -83,7 +84,7 @@ export function MenuShortcuts({
       </button>
       <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onDishAction(event.currentTarget)}>
         {canCustomize ? <SlidersHorizontal size={20} aria-hidden="true" /> : <BookOpen size={20} aria-hidden="true" />}
-        <span>{canCustomize ? "شخصی‌سازی" : "داستان غذا"}</span>
+        <span>{canCustomize ? "شخصی‌سازی" : storyLabel}</span>
       </button>
       <button
         type="button"

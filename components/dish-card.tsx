@@ -138,7 +138,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
 
       <div className="dish-order">
         <div className="order-details">
-          <span className="order-label">{customizable ? "جمع با تاپینگ" : "قیمت این غذا"}</span>
+          <span className="order-label">{customizable ? "جمع با تاپینگ" : dish.category === "drinks" ? "قیمت نوشیدنی" : "قیمت این غذا"}</span>
           <div className="order-total" aria-live="polite"><Price value={basePrice + toppingTotal} /></div>
         </div>
         <Button type="button" size="lg" className="order-button" onClick={() => onAdd(dish.id, selectedIds)}>

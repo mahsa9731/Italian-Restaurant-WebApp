@@ -32,7 +32,7 @@ export function MenuSearch({
   return (
     <>
       <DialogTitle className="dialog-heading">جست‌وجوی منو</DialogTitle>
-      <DialogDescription className="dialog-description">نام غذا یا مواد اصلی رو جست‌وجو کن.</DialogDescription>
+      <DialogDescription className="dialog-description">نام غذا، نوشیدنی یا مواد اصلی رو جست‌وجو کن.</DialogDescription>
       <label className="menu-search-field">
         <Search size={19} aria-hidden="true" />
         <input
@@ -40,8 +40,8 @@ export function MenuSearch({
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="مثلاً مارگاریتا، کاکائو یا پنه"
-          aria-label="جست‌وجوی غذا"
+          placeholder="مثلاً مارگاریتا، اسپرسو یا کاکائو"
+          aria-label="عبارت جست‌وجو"
         />
       </label>
       {results.length ? (
@@ -58,7 +58,7 @@ export function MenuSearch({
             </li>
           ))}
         </ul>
-      ) : <p className="menu-search-empty" role="status">غذایی با این عبارت پیدا نشد.</p>}
+      ) : <p className="menu-search-empty" role="status">موردی با این عبارت پیدا نشد.</p>}
     </>
   );
 }

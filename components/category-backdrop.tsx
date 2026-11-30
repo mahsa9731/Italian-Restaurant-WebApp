@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import type { getCategory } from "@/lib/menu";
 
-const themeSeeds = { pasta: 283, pizza: 421, antipasti: 653, dessert: 853 };
+const themeSeeds = { pasta: 283, pizza: 421, antipasti: 653, dessert: 853, drinks: 967 };
 
 function scatterIngredients(seed: number) {
   function random() {

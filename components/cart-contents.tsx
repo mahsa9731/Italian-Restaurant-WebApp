@@ -1,0 +1,89 @@
+import { CookingPot, Minus, Plus } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, restaurants, type CartLine } from "@/lib/menu";
+import { Price } from "./price";
+
+export function CartContents({
+  items,
+  count,
+  onQuantityChange,
+}: {
+  items: readonly CartLine[];
+  count: number;
+  onQuantityChange: (key: string, delta: number) => void;
+}) {
+  const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
+
+  return (
+    <>
+      <DialogTitle className="dialog-heading">سبد سفارش</DialogTitle>
+      <DialogDescription className="dialog-description">غذاها و نوشیدنی‌هایی که انتخاب کردی.</DialogDescription>
+      {items.length === 0 ? (
+        <div className="cart-empty">
+          <CookingPot size={32} strokeWidth={1.4} aria-hidden="true" />
+          <p>سبد سفارش هنوز خالیه.</p>
+        </div>
+      ) : (
+        <>
+          <ul className="cart-lines">
+            {items.map((item) => {
+              const dish = getDish(item.dishId);
+              const restaurant = restaurants.find(({ id }) => id === item.restaurantId)!;
+              const toppings = getToppings(item.toppingIds);
+              const key = cartLineKey(item);
+              const unitPrice = cartLinePrice(item);
+
+              return (
+                <li key={key} className="cart-line">
+                  <div className="cart-item-info">
+                    <p className="text-sm text-muted-foreground">رستوران {restaurant.name}</p>
+                    <strong className="font-bold">{dish.name}</strong>
+                    {toppings.length > 0 && (
+                      <p className="text-sm text-muted-foreground">{toppings.map(({ name }) => name).join("، ")}</p>
+                    )}
+                  </div>
+                  <div className="cart-item-prices">
+                    <span className="cart-line-total"><span>جمع این مورد</span><Price value={unitPrice * item.quantity} /></span>
+                    <span className="cart-unit-price"><span>هر عدد</span><Price value={unitPrice} /></span>
+                  </div>
+                  <div className="cart-quantity" role="group" aria-label={"تعداد " + dish.name}>
+                    <Button
+                      className="cart-step"
+                      variant="outline"
+                      size="icon"
+                      type="button"
+                      aria-label={"افزایش تعداد " + dish.name}
+                      onClick={() => onQuantityChange(key, 1)}
+                    >
+                      <Plus size={17} aria-hidden="true" />
+                    </Button>
+                    <span className="cart-item-count"><bdi>{formatNumber(item.quantity)}</bdi> عدد</span>
+                    <Button
+                      className="cart-step"
+                      variant="outline"
+                      size="icon"
+                      type="button"
+                      aria-label={item.quantity === 1 ? "حذف " + dish.name : "کاهش تعداد " + dish.name}
+                      onClick={() => onQuantityChange(key, -1)}
+                    >
+                      <Minus size={17} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cart-total" aria-live="polite" aria-atomic="true">
+            <div>
+              <strong>جمع سبد</strong>
+              <span className="cart-summary-count"><bdi>{formatNumber(count)}</bdi> عدد در سبد</span>
+            </div>
+            <Price value={total} />
+          </div>
+        </>
+      )}
+    </>
+  );
+}

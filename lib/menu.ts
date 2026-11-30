@@ -17,6 +17,7 @@ export const categories = [
   { id: "pizza", label: "پیتزا", title: "پیتزاهای رستوران", city: "ناپل", cityImage: "/images/cities/pizza.webp" },
   { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای رستوران", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
   { id: "dessert", label: "دسر", title: "دسرهای رستوران", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
+  { id: "drinks", label: "نوشیدنی", title: "نوشیدنی‌های رستوران", city: "تریسته", cityImage: "/images/cities/drinks.webp" },
 ] as const;
 
 export type CategoryId = (typeof categories)[number]["id"];
@@ -32,6 +33,8 @@ export const dishPreferences = [
   { id: "no-cheese", label: "بدون پنیر در دستور پایه" },
   { id: "coffee", label: "قهوه‌ای" },
   { id: "fruit", label: "میوه‌ای" },
+  { id: "hot", label: "گرم" },
+  { id: "cold", label: "سرد" },
 ] as const;
 
 export type DishPreference = (typeof dishPreferences)[number]["id"];
@@ -52,7 +55,7 @@ export const dishes = [
     category: "pasta",
     taste: "کره‌ای و ملایم",
     suitable: "اگر سس کره‌ای و طعم پنیر را می‌پسندید، آلفردو انتخاب خوبی است.",
-    history: "فتوچینی آلفردو با رستوران آلفردو دی‌للیو در رم شناخته شد.",
+    history: "اسم آلفردو از آشپزی میاد که این فتوچینی رو توی رستورانش در رم معروف کرد.",
     name: "فتوچینی آلفردو",
     shape: "فتوچینی",
     description: "فتوچینی دست‌ساز با سس کره و پارمزان، فلفل سیاه تازه و چند برگ ریحان.",
@@ -68,7 +71,7 @@ export const dishes = [
     category: "pasta",
     taste: "سبز و معطر",
     suitable: "اگر عطر سبزی تازه را دوست دارید، ریحان طعم اصلی این پاستاست. برای سبزی بیشتر کدوی گریل‌شده را اضافه کنید.",
-    history: "پستوی ریحان از چاشنی‌های سنتی جنوا در منطقهٔ لیگوریاست.",
+    history: "این سس ریحونی از جنوا میاد. اونجا پستو از اون چاشنی‌هاییه که با پاستا حسابی می‌چسبه.",
     name: "فوسیلی پستو",
     shape: "فوسیلی",
     description: "فوسیلی با پستوی ریحان تازه، پنیر پارمزان و کمی مغز پسته.",
@@ -84,7 +87,7 @@ export const dishes = [
     category: "pasta",
     taste: "گوجه‌ای و سبک‌تر",
     suitable: "اگر گوجه و طعم ملایم می‌پسندید، این غذا یکی از گزینه‌های کم‌کالری‌تر منوی پاستاست.",
-    history: "ونچنتسو کورادو در نوشته‌هایش دربارهٔ ناپل از گوجه به‌عنوان چاشنی ماکارونی یاد کرد.",
+    history: "توی نوشته‌های قدیمی آشپزی ناپل هم می‌شه ردِ گوجه روی ماکارونی رو پیدا کرد.",
     name: "اسپاگتی پومودورو",
     shape: "اسپاگتی",
     description: "اسپاگتی با سس گوجهٔ آرام‌پز، روغن زیتون و ریحان تازه.",
@@ -100,7 +103,7 @@ export const dishes = [
     category: "pasta",
     taste: "تند و گوجه‌ای",
     suitable: "اگر تندی محسوس دوست دارید، فلفل قرمز در این پاستا طعم شاخصی دارد.",
-    history: "آرابیاتا از پاستاهای رم است و نامش در ایتالیایی به معنی «عصبانی» است.",
+    history: "آرابیاتا توی ایتالیایی یعنی «عصبانی». با اولین لقمهٔ تندش می‌فهمی چرا!",
     name: "پنه آرابیاتا",
     shape: "پنه",
     description: "پنه با سس گوجه، سیر و فلفل قرمز، با کمی جعفری تازه.",
@@ -116,7 +119,7 @@ export const dishes = [
     category: "pasta",
     taste: "قارچی و کره‌ای",
     suitable: "اگر طعم قارچ و عطر آویشن را می‌پسندید، این پاستای کره‌ای انتخاب خوبی است.",
-    history: "تالیاتله، پاستای نواری و تخم‌مرغی، با سنت آشپزی بولونیا پیوند دارد.",
+    history: "تالیاتله همون پاستای نواری و تخم‌مرغیه که توی آشپزی بولونیا زیاد می‌بینی.",
     name: "تالیاتله قارچ",
     shape: "تالیاتله",
     description: "تالیاتله با قارچ پورچینی، سس کره و آویشن.",
@@ -135,7 +138,7 @@ export const dishes = [
     description: "خمیر ناپلی با سس گوجه، موزارلا و ریحان تازه.",
     taste: "ملایم و پنیری",
     suitable: "اگر پیتزای ساده با پنیر و عطر ریحان را ترجیح می‌دهید، مارگاریتا انتخاب خوبی است.",
-    history: "مارگاریتا یکی از دو پیتزای کلاسیک ناپلی است.",
+    history: "گوجه، موزارلا و ریحان سه‌تایی‌ان که مارگاریتا رو به یکی از پیتزاهای کلاسیک ناپل تبدیل کردن.",
     historySource: "https://www.pizzanapoletana.org/en/decalogo",
     image: "/images/margherita.webp",
     minutes: 15,
@@ -151,7 +154,7 @@ export const dishes = [
     description: "پیتزای ناپلی با گوجه، سیر، اورگانو و روغن زیتون.",
     taste: "سیری و بدون پنیر",
     suitable: "اگر عطر سیر و اورگانو را دوست دارید، مارینارا در ترکیب پایه پنیر ندارد.",
-    history: "مارینارا، همراه مارگاریتا، از شکل‌های سنتی پیتزا در ناپل است.",
+    history: "مارینارا از پیتزاهای قدیمی ناپله. سیر و اورگانو همون عطر آشنای این پیتزا رو می‌سازن.",
     historySource: "https://www.italia.it/en/campania/naples/things-to-do/pizza",
     image: "/images/marinara.webp",
     minutes: 14,
@@ -167,7 +170,7 @@ export const dishes = [
     description: "برش‌های گوجه، موزارلای تازه، ریحان و روغن زیتون.",
     taste: "تازه و سبک",
     suitable: "اگر پیش‌غذای خنک و سبزی تازه می‌خواهید، گوجه و ریحان در این سالاد حضور پررنگی دارند.",
-    history: "نام کاپره‌زه به جزیرهٔ کاپری در جنوب ایتالیا اشاره دارد.",
+    history: "اسم کاپره‌زه از جزیرهٔ کاپری میاد. همون سالاد سادهٔ گوجه، موزارلا و ریحون.",
     historySource: "https://www.treccani.it/vocabolario/caprese/",
     image: "/images/caprese.webp",
     minutes: 8,
@@ -183,7 +186,7 @@ export const dishes = [
     description: "نان برشته با گوجهٔ خردشده، سیر، ریحان و روغن زیتون.",
     taste: "ترد و گوجه‌ای",
     suitable: "اگر پیش‌غذای ترد و طعم گوجهٔ تازه را می‌پسندید، بروسکتا برای شروع مناسب است.",
-    history: "نان برشته و روغن زیتون پایهٔ بروسکتای سنتی ایتالیاست.",
+    history: "بروسکتا از نون برشته و روغن زیتون شروع می‌شه. گوجه و ریحون، ترکیب این مدلش رو کامل می‌کنن.",
     historySource: "https://www.italia.it/en/abruzzo/things-to-do/abruzzo-food-products-and-dishes-the-guide",
     image: "/images/bruschetta.webp",
     minutes: 10,
@@ -199,7 +202,7 @@ export const dishes = [
     description: "بیسکویت آغشته به قهوه، کرم ماسکارپونه و پودر کاکائو.",
     taste: "قهوه‌ای و کاکائویی",
     suitable: "اگر قهوه و تلخی ملایم کاکائو را کنار شیرینی دوست دارید، تیرامیسو انتخاب خوبی است.",
-    history: "تیرامیسوی کلاسیک با شهر ترویزو در شمال ایتالیا پیوند دارد.",
+    history: "توی ترویزو، تیرامیسو رو با قهوه، ماسکارپونه و بیسکویت لایه‌لایه درست می‌کنن.",
     historySource: "https://www.lebeccherietiramisu.it/en/press-and-awards",
     image: "/images/tiramisu.webp",
     minutes: 6,
@@ -215,11 +218,123 @@ export const dishes = [
     description: "دسر خامه‌ای وانیلی با سس توت‌های قرمز.",
     taste: "وانیلی و میوه‌ای",
     suitable: "اگر دسر خنک با بافت نرم و کمی ترشی میوه می‌پسندید، پاناکوتا مناسب سلیقه‌تان است.",
-    history: "پاناکوتا، به معنی «خامهٔ پخته»، از دسرهای سنتی پیمونت است.",
+    history: "پاناکوتا یعنی «خامهٔ پخته». این دسر نرم و خنک از قدیمی‌های منطقهٔ پیمونته.",
     historySource: "https://www.piemonteagri.it/qualita/it/prodotti/paste-e-dolci/scheda/334-panna-cotta",
     image: "/images/panna-cotta.webp",
     minutes: 6,
     calories: 325,
+    toppingIds: [],
+  },
+  {
+    id: "cannoli",
+    preferences: [],
+    category: "dessert",
+    name: "کانولی سیسیلی",
+    shape: "کانولی",
+    description: "دو شیرینی ترد با کرم ریکوتا و خرده‌پسته.",
+    taste: "ترد و پنیری",
+    suitable: "اگه ترکیب یه پوستهٔ ترد با کرم نرم دوست داری، کانولی رو امتحان کن.",
+    history: "کانولی یکی از شیرینی‌های معروف سیسیله. خمیر تردش رو لوله می‌کنن و وسطش رو با کرم ریکوتا پر می‌کنن.",
+    historySource: "https://www.italia.it/en/sicily/catania/guide-history-facts",
+    image: "/images/cannoli.webp",
+    minutes: 7,
+    calories: 360,
+    toppingIds: [],
+  },
+  {
+    id: "affogato",
+    preferences: ["coffee"],
+    category: "dessert",
+    name: "آفوگاتو",
+    shape: "آفوگاتو",
+    description: "یک اسکوپ جلاتوی وانیلی با اسپرسوی داغ.",
+    taste: "قهوه‌ای و تلخ‌وشیرین",
+    suitable: "اگه هم قهوه می‌خوای و هم یه دسر کوچیک، آفوگاتو هر دو رو با هم داره.",
+    history: "آفوگاتو یعنی «غرق‌شده». اسمش هم از همون شات اسپرسویی میاد که روی جلاتو می‌ریزن.",
+    historySource: "https://www.lavazzausa.com/en/recipes-and-coffee-hacks/italian-style-coffee-history-types-culture",
+    image: "/images/affogato.webp",
+    minutes: 5,
+    calories: 190,
+    toppingIds: [],
+  },
+  {
+    id: "gelato-pistachio",
+    preferences: [],
+    category: "dessert",
+    name: "جلاتو پسته",
+    shape: "جلاتو پسته",
+    description: "دو اسکوپ بستنی ایتالیایی پسته‌ای با خرده‌پسته.",
+    taste: "خنک و آجیلی",
+    suitable: "برای وقتی که بعد غذا یه دسر خنک با مزهٔ پسته می‌خوای.",
+    history: "توی سیسیل پسته حسابی طرفدار داره. توی شهر برونته حتی بهش می‌گن «طلای سبز».",
+    historySource: "https://www.italia.it/en/sicily/catania/bronte/things-to-do/pistachio-bronte",
+    image: "/images/gelato-pistachio.webp",
+    minutes: 5,
+    calories: 255,
+    toppingIds: [],
+  },
+  {
+    id: "espresso",
+    preferences: ["hot", "coffee", "lower-energy"],
+    category: "drinks",
+    name: "اسپرسو ایتالیایی",
+    shape: "اسپرسو",
+    description: "یک شات اسپرسوی غلیظ با کرمای طلایی.",
+    taste: "گرم، پرعطر و غلیظ",
+    suitable: "اگه قهوهٔ کوتاه و تلخ رو دوست داری، یه شات اسپرسو انتخاب خوبیه.",
+    history: "اگه توی تریسته اسپرسو بخوای، توی بعضی کافه‌ها بهش می‌گن «نِرو».",
+    historySource: "https://www.turismofvg.it/code/20195/Trieste",
+    image: "/images/espresso.webp",
+    minutes: 3,
+    calories: 5,
+    toppingIds: [],
+  },
+  {
+    id: "cappuccino",
+    preferences: ["hot", "coffee"],
+    category: "drinks",
+    name: "کاپوچینو",
+    shape: "کاپوچینو",
+    description: "اسپرسو با شیر گرم و کف شیر.",
+    taste: "گرم و شیری",
+    suitable: "اگه مزهٔ قهوه رو با شیر و کف نرم دوست داری، کاپوچینو به سلیقه‌ات می‌خوره.",
+    history: "توی ایتالیا کاپوچینو بیشتر یه نوشیدنی صبحونه‌ست. خیلی‌ها کنار یه شیرینی می‌خورنش.",
+    historySource: "https://www.lavazzausa.com/en/recipes-and-coffee-hacks/italian-style-coffee-history-types-culture",
+    image: "/images/cappuccino.webp",
+    minutes: 5,
+    calories: 105,
+    toppingIds: [],
+  },
+  {
+    id: "limonata",
+    preferences: ["cold", "fruit"],
+    category: "drinks",
+    name: "لیموناتای سیسیلی",
+    shape: "لیموناتا",
+    description: "نوشیدنی لیمویی گازدار با یخ و برش لیمو، به سبک سیسیلی.",
+    taste: "سرد، گازدار و ترش‌وشیرین",
+    suitable: "برای وقتی که نوشیدنی خنک و لیمویی می‌خوای.",
+    history: "لیموناتا از اون نوشیدنی‌های گازدار ایتالیاست که بعضی دستورهاش رو با لیموی سیسیل درست می‌کنن.",
+    historySource: "https://www.sanpellegrino.com/us/sparkling-drinks/brand/origin",
+    image: "/images/limonata.webp",
+    minutes: 4,
+    calories: 115,
+    toppingIds: [],
+  },
+  {
+    id: "chinotto",
+    preferences: ["cold", "fruit"],
+    category: "drinks",
+    name: "کینوتو",
+    shape: "کینوتو",
+    description: "نوشابهٔ گازدار ایتالیایی با عصارهٔ مرکبات کینوتو و یخ.",
+    taste: "سرد، گازدار و تلخ‌وشیرین",
+    suitable: "اگه نوشابه‌ات رو با کمی تلخی مرکبات دوست داری، کینوتو مزهٔ متفاوتی داره.",
+    history: "کینوتو هم اسم نوشابه‌ست، هم اسم اون مرکبات تلخی که مزهٔ اصلیش رو می‌سازه.",
+    historySource: "https://www.sanpellegrino.com/beverages/chinotto",
+    image: "/images/chinotto.webp",
+    minutes: 4,
+    calories: 125,
     toppingIds: [],
   },
 ] as const satisfies ReadonlyArray<{
@@ -248,6 +363,13 @@ const traditionalDishes = [
   { dishId: "bruschetta", price: 240000 },
   { dishId: "tiramisu", price: 310000 },
   { dishId: "panna-cotta", price: 270000 },
+  { dishId: "cannoli", price: 285000 },
+  { dishId: "affogato", price: 260000 },
+  { dishId: "gelato-pistachio", price: 245000 },
+  { dishId: "espresso", price: 125000 },
+  { dishId: "cappuccino", price: 175000 },
+  { dishId: "limonata", price: 185000 },
+  { dishId: "chinotto", price: 205000 },
 ] as const;
 
 type Restaurant = {
@@ -297,16 +419,22 @@ export function restoreCart(raw: string | null): CartLine[] {
   try {
     const lines: unknown = JSON.parse(raw);
     if (!Array.isArray(lines)) return [];
-    return lines.flatMap((line): CartLine[] => {
+    const restored = new Map<string, CartLine>();
+    for (const line of lines) {
       const restaurant = restaurants.find(({ id }) => id === line?.restaurantId);
       const dish = dishes.find(({ id }) => id === line?.dishId);
       const menuEntry = restaurant?.menu.find(({ dishId }) => dishId === dish?.id);
-      if (!restaurant || !dish || !menuEntry || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) return [];
+      if (!restaurant || !dish || !menuEntry || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) continue;
+
       const toppingIds = Array.isArray(line.toppingIds)
         ? toppings.filter(({ id }) => line.toppingIds.includes(id) && (dish.toppingIds as readonly ToppingId[]).includes(id)).map(({ id }) => id)
         : [];
-      return [{ restaurantId: restaurant.id, dishId: dish.id, toppingIds, quantity: line.quantity }];
-    });
+      const item = { restaurantId: restaurant.id, dishId: dish.id, toppingIds };
+      const key = cartLineKey(item);
+      const quantity = (restored.get(key)?.quantity ?? 0) + line.quantity;
+      if (Number.isSafeInteger(quantity)) restored.set(key, { ...item, quantity });
+    }
+    return [...restored.values()];
   } catch {
     return [];
   }
