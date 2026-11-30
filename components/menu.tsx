@@ -1,48 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import {
-  ChefHat, Check, Clock3, CookingPot, Flame, Leaf, Minus, Plus, ShoppingBag, Utensils, Wheat,
-} from "lucide-react";
+import { CookingPot, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
 
+import { PastaCard } from "@/components/pasta-card";
+import { Price } from "@/components/price";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, restaurants, restoreCart, toppings,
   type CartLine, type Dish, type ToppingId,
 } from "@/lib/menu";
-import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "miz-italiai-cart-v1";
 type RestaurantId = (typeof restaurants)[number]["id"];
 
-function Price({ value, className }: { value: number; className?: string }) {
-  return (
-    <span className={cn("price", className)}>
-      <bdi>{formatNumber(value)}</bdi>
-      <span>تومان</span>
-    </span>
-  );
-}
-
 export function Menu() {
   const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
-  const [dishId, setDishId] = useState<Dish["id"]>("alfredo");
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [restored, setRestored] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
-  const menuEntry = restaurant.menu.find((item) => item.dishId === dishId) ?? restaurant.menu[0];
-  const dish = getDish(menuEntry.dishId);
-  const selectionKey = restaurantId + "/" + dish.id;
-  const selectedToppings = selections[selectionKey] ?? [];
-  const availableToppings = getToppings(dish.toppingIds);
-  const toppingTotal = getToppings(selectedToppings).reduce((sum, topping) => sum + topping.price, 0);
-  const total = menuEntry.price + toppingTotal;
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
   const grandTotal = cart.reduce((sum, item) => sum + cartLinePrice(item) * item.quantity, 0);
 
@@ -70,36 +51,17 @@ export function Menu() {
     return () => window.clearTimeout(timer);
   }, [feedback, cartCount]);
 
-  function selectRestaurant(id: RestaurantId) {
-    if (restaurantId === id) return;
-    const nextRestaurant = restaurants.find((entry) => entry.id === id)!;
-    setRestaurantId(id);
-    setDishId(nextRestaurant.menu[0].dishId);
-    setFeedback("");
-  }
-
-  function selectDish(id: Dish["id"], scrollToDish = false) {
-    setDishId(id);
-    setFeedback("");
-    if (scrollToDish) {
-      const panel = document.getElementById("dish");
-      panel?.focus({ preventScroll: true });
-      panel?.scrollIntoView({ block: "start" });
-    }
-  }
-
-  function toggleTopping(id: ToppingId) {
+  function toggleTopping(key: string, id: ToppingId) {
     setSelections((current) => {
-      const selected = current[selectionKey] ?? [];
+      const selected = current[key] ?? [];
       const updated = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];
-      return { ...current, [selectionKey]: updated };
+      return { ...current, [key]: updated };
     });
-    setFeedback("");
   }
 
-  function addToCart() {
-    const toppingIds = toppings.filter(({ id }) => selectedToppings.includes(id)).map(({ id }) => id);
-    const line = { restaurantId, dishId: dish.id, toppingIds };
+  function addToCart(dishId: Dish["id"], selectedIds: ToppingId[]) {
+    const toppingIds = toppings.filter(({ id }) => selectedIds.includes(id)).map(({ id }) => id);
+    const line = { restaurantId, dishId, toppingIds };
     const key = cartLineKey(line);
     setCart((current) => {
       if (!current.some((item) => cartLineKey(item) === key)) {
@@ -107,7 +69,7 @@ export function Menu() {
       }
       return current.map((item) => cartLineKey(item) === key ? { ...item, quantity: item.quantity + 1 } : item);
     });
-    setFeedback(dish.name + " به سبد اضافه شد");
+    setFeedback(getDish(dishId).name + " به سبد اضافه شد");
   }
 
   function updateQuantity(key: string, delta: number) {
@@ -124,19 +86,16 @@ export function Menu() {
         <header className="site-header">
           <div className="frame header-content">
             <a className="brand" href="#" aria-label="میز ایتالیایی، بالای صفحه">
-              <span className="brand-mark"><Utensils size={20} strokeWidth={1.65} aria-hidden="true" /></span>
+              <Utensils size={19} strokeWidth={1.7} aria-hidden="true" />
               <span>میز ایتالیایی</span>
             </a>
-            <nav className="restaurants" aria-label="انتخاب رستوران">
-              <span className="restaurant-label">رستوران</span>
-              <div className="restaurant-options">
-                {restaurants.map((item) => (
-                  <Button key={item.id} type="button" variant="ghost" className="restaurant-option"
-                    aria-pressed={restaurantId === item.id} onClick={() => selectRestaurant(item.id)}>
-                    {item.name}
-                  </Button>
-                ))}
-              </div>
+            <nav className="restaurant-options" aria-label="انتخاب رستوران">
+              {restaurants.map((item) => (
+                <Button key={item.id} type="button" variant="ghost" className="restaurant-option"
+                  aria-pressed={restaurantId === item.id} onClick={() => setRestaurantId(item.id)}>
+                  {item.name}
+                </Button>
+              ))}
             </nav>
             <DialogTrigger asChild>
               <Button type="button" variant="outline" className="cart-trigger" aria-label={"سبد سفارش، " + formatNumber(cartCount) + " آیتم"}>
@@ -150,131 +109,36 @@ export function Menu() {
 
         <main className="frame main">
           <div className="menu-heading">
-            <div>
-              <div className="menu-kicker"><span /> رستوران {restaurant.name}</div>
-              <h1>منوی ایتالیایی</h1>
-              <p>پاستای دلخواهت رو انتخاب کن و تاپینگ‌هاش رو خودت بچین.</p>
-            </div>
+            <h1>منوی پاستای {restaurant.name}</h1>
             <nav className="dish-switcher" aria-label="انواع پاستا">
-              {restaurant.menu.map((item) => (
-                <Button
-                  key={item.dishId}
-                  type="button"
-                  variant="outline"
-                  className="dish-tab"
-                  aria-pressed={dish.id === item.dishId}
-                  onClick={() => selectDish(item.dishId)}
-                >
-                  {getDish(item.dishId).shape}
-                </Button>
+              {restaurant.menu.map(({ dishId }) => (
+                <a key={dishId} href={"#dish-" + dishId}>{getDish(dishId).shape}</a>
               ))}
             </nav>
           </div>
-
-          <article className="dish-panel" id="dish" aria-labelledby="dish-name" tabIndex={-1}>
-            <section className="dish-hero" aria-labelledby="dish-name">
-              <div className="dish-info">
-                <p className="dish-kicker"><Leaf size={16} aria-hidden="true" /> پاستای {restaurant.name}</p>
-                <h2 id="dish-name">{dish.name}</h2>
-                <p className="dish-description">{dish.description}</p>
-                <div className="base-price">
-                  <span>قیمت پایه</span>
-                  <Price value={menuEntry.price} />
-                </div>
-              </div>
-              <div className={cn("hero-photo", dish.id === "alfredo" && "hero-photo-wide")}>
-                <Image
-                  key={dish.id}
-                  src={dish.id === "alfredo" ? "/images/alfredo-hero.webp" : dish.image}
-                  alt={"بشقاب " + dish.name}
-                  fill
-                  priority={dish.id === "alfredo"}
-                  sizes="(max-width: 760px) 96vw, (max-width: 1080px) 46vw, 570px"
+          <div className="menu-cards">
+            <div className="menu-garnish" aria-hidden="true">
+              <span className="garnish-farfalle" />
+              <span className="garnish-orange" />
+              <span className="garnish-pepper" />
+              <span className="garnish-basil" />
+            </div>
+            {restaurant.menu.map(({ dishId, price }, index) => {
+              const key = restaurantId + "/" + dishId;
+              return (
+                <PastaCard
+                  key={key}
+                  dish={getDish(dishId)}
+                  basePrice={price}
+                  featured={index === 0}
+                  selectedIds={selections[key] ?? []}
+                  onToggle={(id) => toggleTopping(key, id)}
+                  onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
+                  onAdd={addToCart}
                 />
-              </div>
-            </section>
-
-            <aside className="dish-rail" aria-label="مشخصات غذا">
-              <div className="rail-heading"><ChefHat size={19} aria-hidden="true" /> مشخصات پاستا</div>
-              <dl>
-                <div>
-                  <dt><Clock3 size={15} aria-hidden="true" /> زمان آماده‌سازی</dt>
-                  <dd><bdi>{formatNumber(dish.minutes)}</bdi> <span>دقیقه</span></dd>
-                </div>
-                <div>
-                  <dt><Flame size={15} aria-hidden="true" /> انرژی</dt>
-                  <dd><bdi>{formatNumber(dish.calories)}</bdi> <span>کیلوکالری</span></dd>
-                </div>
-                <div>
-                  <dt><Wheat size={15} aria-hidden="true" /> نوع پاستا</dt>
-                  <dd className="rail-shape">{dish.shape}</dd>
-                </div>
-              </dl>
-            </aside>
-
-            <section className="toppings-section" aria-labelledby="toppings-title">
-              <div className="toppings-heading">
-                <h3 id="toppings-title">تاپینگ‌های دلخواه</h3>
-                <span className="toppings-detail">{selectedToppings.length ? formatNumber(selectedToppings.length) + " انتخاب شده" : "اختیاری"}</span>
-              </div>
-              <div className="toppings-grid">
-                {availableToppings.map((topping) => {
-                  const selected = selectedToppings.includes(topping.id);
-                  return (
-                    <button
-                      key={topping.id}
-                      type="button"
-                      className="topping-card"
-                      aria-pressed={selected}
-                      onClick={() => toggleTopping(topping.id)}
-                    >
-                      <span className="topping-photo">
-                        <Image src={topping.image} alt="" fill sizes="88px" />
-                      </span>
-                      <span className="topping-text">
-                        <strong>{topping.name}</strong>
-                        <Price value={topping.price} />
-                      </span>
-                      <span className="topping-toggle" aria-hidden="true">
-                        {selected ? <Check size={16} /> : <Plus size={16} />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className="dish-order">
-              <div className="order-total" aria-live="polite">
-                <span>جمع این پاستا</span>
-                <Price value={total} />
-              </div>
-              <span className="order-status" role="status">{feedback}</span>
-              <Button type="button" size="lg" className="order-button" onClick={addToCart}>
-                <ShoppingBag size={18} aria-hidden="true" />
-                افزودن به سبد
-              </Button>
-            </div>
-          </article>
-
-          <section className="more-dishes" aria-labelledby="more-dishes-title">
-            <h2 id="more-dishes-title">پاستاهای دیگر {restaurant.name}</h2>
-            <div className="more-grid">
-              {restaurant.menu.filter((item) => item.dishId !== dish.id).map((item) => {
-                const option = getDish(item.dishId);
-                return (
-                  <button key={option.id} type="button" className="more-card" onClick={() => selectDish(option.id, true)}>
-                    <span className="more-photo"><Image src={option.image} alt="" fill sizes="130px" /></span>
-                    <span className="more-copy">
-                      <strong>{option.name}</strong>
-                      <Price value={item.price} />
-                    </span>
-                    <span className="more-action">مشاهده</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+              );
+            })}
+          </div>
         </main>
 
         <footer className="site-footer frame">
@@ -282,6 +146,8 @@ export function Menu() {
           <span>میز ایتالیایی</span>
           <span className="footer-note">منوی نمونه</span>
         </footer>
+
+        <div role="status" className={feedback ? "cart-feedback" : "sr-only"}>{feedback}</div>
 
         <DialogContent>
           <DialogTitle className="pe-10 text-xl font-bold">سبد سفارش</DialogTitle>

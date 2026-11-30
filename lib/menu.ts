@@ -1,7 +1,8 @@
 export const toppings = [
-  { id: "parmesan", name: "پارمزان", description: "رنده‌شده", price: 45000, image: "/images/parmesan.webp" },
+  { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 45000, image: "/images/parmesan.webp" },
   { id: "mushroom", name: "قارچ", description: "تفت‌داده‌شده", price: 39000, image: "/images/mushroom.webp" },
-  { id: "basil-tomato", name: "ریحان و گوجه گیلاسی", description: "گوجهٔ برشته و ریحان تازه", price: 32000, image: "/images/basil-tomato.webp" },
+  { id: "basil-tomato", name: "گوجه و ریحان", description: "گوجه گیلاسی برشته", price: 32000, image: "/images/basil-tomato.webp" },
+  { id: "olives", name: "زیتون سیاه", description: "حلقه‌شده", price: 29000, image: "/images/olives.webp" },
 ] as const;
 
 export type Topping = (typeof toppings)[number];
@@ -16,7 +17,7 @@ export const dishes = [
     image: "/images/alfredo.webp",
     minutes: 20,
     calories: 620,
-    toppingIds: ["parmesan", "mushroom", "basil-tomato"],
+    toppingIds: ["parmesan", "mushroom", "olives", "basil-tomato"],
   },
   {
     id: "pesto",
@@ -26,7 +27,7 @@ export const dishes = [
     image: "/images/pesto.webp",
     minutes: 16,
     calories: 540,
-    toppingIds: ["parmesan", "basil-tomato", "mushroom"],
+    toppingIds: ["parmesan", "basil-tomato", "mushroom", "olives"],
   },
   {
     id: "pomodoro",
@@ -36,7 +37,7 @@ export const dishes = [
     image: "/images/pomodoro.webp",
     minutes: 18,
     calories: 485,
-    toppingIds: ["basil-tomato", "parmesan", "mushroom"],
+    toppingIds: ["basil-tomato", "parmesan", "olives", "mushroom"],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;
