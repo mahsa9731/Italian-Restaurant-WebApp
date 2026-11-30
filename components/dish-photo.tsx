@@ -54,7 +54,7 @@ export function DishPhoto({
           <AnimatePresence>
           {dish.toppingIds.filter((id) => selectedIds.includes(id)).map((id) => {
             const [x, y, size, rotation] = toppingPositions[id];
-            const drift = (x - 50) * .75;
+            const drift = x < 50 ? -36 : 36;
             return (
               <motion.span
                 key={id}
@@ -62,12 +62,13 @@ export function DishPhoto({
                 data-topping={id}
                 data-active="true"
                 style={{ left: x + "%", top: y + "%", width: size + "%" }}
-                initial={reduce ? false : { opacity: 0, x: drift, y: -47, scale: .42, rotate: rotation - 36 }}
+                initial={reduce ? false : { opacity: 0, x: drift, y: -38, scale: .48, rotate: rotation - drift }}
                 animate={reduce
                   ? { opacity: 1, x: 0, y: 0, scale: 1, rotate: rotation }
-                  : { opacity: [0, 1, 1, 1], x: [drift, 0, 0, 0], y: [-47, 4, -5, 0],
-                    scale: [.42, 1.12, .98, 1], rotate: [rotation - 36, rotation + 8, rotation - 2, rotation] }}
-                transition={reduce ? { duration: 0 } : { duration: .56, times: [0, .57, .79, 1], ease: "easeOut" }}
+                  : { opacity: [0, 1, 1, 1, 1], x: [drift, drift * .55, 0, 0, 0], y: [-38, -48, 3, -5, 0],
+                    scale: [.48, .78, 1.13, .97, 1],
+                    rotate: [rotation - drift, rotation - drift * .6, rotation + 9, rotation - 3, rotation] }}
+                transition={reduce ? { duration: 0 } : { duration: .59, times: [0, .26, .59, .78, 1], ease: "easeOut" }}
                 exit={reduce ? { opacity: 0, transition: { duration: 0 } }
                   : { opacity: 0, y: -12, scale: .76, transition: { duration: .18 } }}
               >
@@ -75,7 +76,7 @@ export function DishPhoto({
                 {!reduce && (
                   <motion.span className="topping-landing" initial={{ opacity: 0, scale: .6 }}
                     animate={{ opacity: [0, .75, 0], scale: [.6, 1, 1.6] }}
-                    transition={{ duration: .42, delay: .28, ease: "easeOut" }} />
+                    transition={{ duration: .38, delay: .34, ease: "easeOut" }} />
                 )}
               </motion.span>
             );

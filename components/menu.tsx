@@ -285,19 +285,22 @@ export function Menu() {
               <motion.div
                 key={categoryId}
                 className="menu-cards"
-                initial={reduceMotion ? false : { opacity: .68, x: categoryDirection.current * 23, y: 8 }}
-                animate={{ opacity: 1, x: 0, y: 0 }}
-                transition={{ type: "spring", stiffness: 180, damping: 26 }}
+                initial={reduceMotion ? false : { x: categoryDirection.current * 16 }}
+                animate={{ x: 0 }}
+                transition={{ type: "spring", stiffness: 235, damping: 28 }}
               >
                 {activeMenu.map(({ dishId, price }, index) => {
                   const key = restaurantId + "/" + dishId;
                   return (
                     <motion.div
                       key={key}
-                      initial={reduceMotion || index === 0 ? false : { opacity: .78, y: 26, scale: .99 }}
-                      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                      initial={reduceMotion ? false : { opacity: .8, y: 32, scale: .98, rotate: index % 2 ? 1.1 : -1.1 }}
+                      whileInView={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
                       viewport={{ root: scrollArea, once: true, amount: .07 }}
-                      transition={{ type: "spring", stiffness: 165, damping: 24 }}
+                      transition={{
+                        type: "spring", stiffness: 205, damping: 18,
+                        opacity: { duration: .24, ease: "easeOut" },
+                      }}
                     >
                       <DishCard
                         dish={getDish(dishId)}

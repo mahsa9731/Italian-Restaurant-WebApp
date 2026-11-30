@@ -42,6 +42,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
   const titleId = dish.id + "-title";
   const toppingsId = dish.id + "-toppings";
   const summaryId = dish.id + "-summary";
+  const timeNoteId = dish.id + "-time-note";
 
   function toggleFromCard(id: ToppingId) {
     onToggle(id);
@@ -70,6 +71,56 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
 
   return (
     <article className="dish-panel" data-customizable={customizable} id={"dish-" + dish.id} aria-labelledby={titleId} tabIndex={-1}>
+      <aside className="dish-rail" aria-label={"مشخصات " + dish.name}>
+        <dl>
+          <div>
+            <dt>زمان آماده‌سازی</dt>
+            <dd aria-describedby={timeNoteId}><bdi>{formatNumber(dish.minutes)}</bdi><span>دقیقه</span></dd>
+          </div>
+          <div>
+            <dt>انرژی تقریبی</dt>
+            <dd><bdi>{formatNumber(dish.calories)}</bdi><span>کیلوکالری</span></dd>
+          </div>
+          {dish.category === "pasta" && (
+            <div>
+              <dt>نوع پاستا</dt>
+              <dd className="rail-shape">{dish.shape}</dd>
+            </div>
+          )}
+        </dl>
+        <p id={timeNoteId} className="rail-time-note">
+          <Clock3 size={14} aria-hidden="true" />
+          <span>زمان تقریبیه و با شلوغی رستوران و تعداد سفارش‌ها تغییر می‌کنه.</span>
+        </p>
+        <span className="rail-taste">{dish.taste}</span>
+        <div className="rail-profile"><DishStory dish={dish} /></div>
+        <div className="rail-actions">
+          <Button
+            type="button"
+            variant="outline"
+            className="rail-story-trigger"
+            aria-haspopup="dialog"
+            aria-label={"ویژگی و داستان " + dish.name}
+            onClick={(event) => onStory(event.currentTarget)}
+          >
+            <BookOpen size={14} aria-hidden="true" />
+            ویژگی و داستان
+          </Button>
+          {customizable && (
+            <Button
+              type="button"
+              variant="outline"
+              className="rail-customize"
+              aria-haspopup="dialog"
+              onClick={(event) => onCustomize(event.currentTarget)}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              شخصی‌سازی
+            </Button>
+          )}
+        </div>
+      </aside>
+
       <section className="dish-hero" aria-labelledby={titleId} ref={hero}>
         <div className="dish-info">
           <p className="dish-kicker">{getCategory(dish.category).label}</p>
@@ -86,56 +137,6 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
           </motion.div>
         </div>
       </section>
-
-      <aside className="dish-rail" aria-label={"مشخصات " + dish.name}>
-        <dl>
-          <div>
-            <dt>زمان آماده‌سازی</dt>
-            <dd className="rail-duration">
-              <bdi>{formatNumber(dish.minutes)}</bdi><span>دقیقه</span>
-              <small className="rail-time-note">
-                <Clock3 size={13} aria-hidden="true" />
-                <span>زمان تقریبیه و با شلوغی رستوران و تعداد سفارش‌ها تغییر می‌کنه.</span>
-              </small>
-            </dd>
-          </div>
-          <div>
-            <dt>انرژی تقریبی</dt>
-            <dd><bdi>{formatNumber(dish.calories)}</bdi><span>کیلوکالری</span></dd>
-          </div>
-          {dish.category === "pasta" && (
-            <div>
-              <dt>نوع پاستا</dt>
-              <dd className="rail-shape">{dish.shape}</dd>
-            </div>
-          )}
-        </dl>
-        <span className="rail-taste">{dish.taste}</span>
-        <div className="rail-profile"><DishStory dish={dish} /></div>
-        <Button
-          type="button"
-          variant="outline"
-          className="rail-story-trigger"
-          aria-haspopup="dialog"
-          aria-label={"ویژگی و داستان " + dish.name}
-          onClick={(event) => onStory(event.currentTarget)}
-        >
-          <BookOpen size={14} aria-hidden="true" />
-          ویژگی و داستان
-        </Button>
-        {customizable && (
-          <Button
-            type="button"
-            variant="outline"
-            className="rail-customize"
-            aria-haspopup="dialog"
-            onClick={(event) => onCustomize(event.currentTarget)}
-          >
-            <SlidersHorizontal size={15} aria-hidden="true" />
-            شخصی‌سازی
-          </Button>
-        )}
-      </aside>
 
       {customizable && (
         <section className="toppings-section" aria-labelledby={toppingsId}>

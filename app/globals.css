@@ -483,7 +483,6 @@
 .dish-rail dd span { font-size: .71rem; }
 .rail-time-note {
   display: grid;
-  flex-basis: 100%;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: .22rem .36rem;
@@ -492,9 +491,10 @@
   border: 1px solid var(--rail-line);
   border-radius: .45rem;
   background: var(--rail-wash);
+  font-size: .77rem;
+  line-height: 1.62;
 }
 .rail-time-note svg { margin-block-start: .17rem; }
-.rail-duration .rail-time-note span { font-size: .77rem; line-height: 1.62; }
 .dish-rail .rail-shape { font-size: 1.05rem; font-weight: 500; }
 .rail-taste {
   display: inline-flex;
@@ -691,6 +691,7 @@
   .toppings-section .toppings-grid[data-option-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .topping-card {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   justify-items: stretch;
@@ -704,6 +705,13 @@
   color: #3e382b;
   text-align: center;
   transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.topping-selection-pulse {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--explore-accent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 @media (hover: hover) {
   .topping-card:hover { background: #fffdf6; border-color: var(--theme-border); }
@@ -976,7 +984,7 @@
 .story-dialog.menu-dialog { width: min(42rem, calc(100% - 2 * (var(--page-inset) + var(--safe-side)))); }
 .story-scene {
   display: grid;
-  grid-template-columns: minmax(8rem, .8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(8rem, .8fr);
   align-items: start;
   gap: .8rem;
   margin-block-start: 1.05rem;
@@ -1012,7 +1020,25 @@
   line-height: 1.82;
 }
 .story-greeting { font-weight: 700; font-size: 1.06rem; }
-.story-speech .story-source { display: inline-flex; gap: .32rem; align-items: center; justify-self: start; }
+.story-read-more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .48rem;
+  min-height: 2.75rem;
+  margin-block-start: .25rem;
+  padding: .36rem .68rem;
+  border: 1px solid var(--rail-mark);
+  border-radius: .7rem;
+  background: var(--rail-wash);
+  color: var(--rail-ink);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.story-read-more svg { flex: none; color: var(--theme-action); }
+.story-read-more:hover { background: var(--explore-active); }
+.story-read-more:focus-visible { outline: 2px solid var(--explore-accent); outline-offset: 3px; }
 .story-suitable {
   margin-block-start: .85rem;
   padding: .75rem .9rem;
@@ -1212,23 +1238,13 @@
   .italy-category { grid-column: span 2; min-width: 0; padding-inline: .28rem; font-size: .84rem; }
   .italy-category:nth-last-child(-n+2) { grid-column: span 3; }
   .italy-category svg { width: 16px; }
-  .dish-panel { --inner-gutter: clamp(.65rem, 2.6vw, 1rem); }
-  .dish-rail { padding: 1.2rem .46rem; }
-  .rail-time-note { grid-template-columns: minmax(0, 1fr); padding: .24rem; }
-  .dish-rail dl > div + div { margin-block-start: .85rem; }
-  .dish-rail dt { font-size: .76rem; }
-  .dish-rail dd { font-size: 1.1rem; }
-  .dish-rail dd span { font-size: .65rem; }
-  .dish-rail .rail-shape { font-size: .8rem; }
-  .rail-customize, .rail-story-trigger { flex-direction: column; margin-block-start: 1.15rem; padding-inline: .15rem; font-size: .72rem; }
   .dish-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-inline-start: 0; }
   .dish-panel[data-customizable="false"] .dish-hero { min-height: 0; }
-  .rail-taste { font-size: .72rem; padding-inline: .23rem; }
   .dish-info { padding: 1.05rem var(--inner-gutter) .35rem; }
   .dish-info h2 { font-size: 1.45rem; }
   .dish-description { font-size: .92rem; }
   .base-price { margin-block-start: .6rem; }
-  .hero-photo { --photo-height: clamp(9.1rem, 42vw, 13rem); }
+  .hero-photo { --photo-height: clamp(11.5rem, 56vw, 16rem); }
   .dish-panel .topping-card { padding-inline: .18rem; }
   .dish-panel .topping-card strong { font-size: .85rem; }
   .dish-panel .topping-description { font-size: .71rem; }
@@ -1246,6 +1262,43 @@
   }
   .customize-preview { --photo-height: clamp(5.75rem, 21dvh, 10rem); }
   .customize-dialog .toppings-grid { max-height: min(42dvh, 22rem); }
+}
+
+@media (max-width: 40rem), (max-width: 58rem) and (orientation: landscape) and (max-height: 29rem) {
+  .dish-panel {
+    --inner-gutter: clamp(.72rem, 3.1vw, 1.45rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "rail" "hero" "toppings" "order";
+  }
+  .dish-panel[data-customizable="false"] { grid-template-areas: "rail" "hero" "order"; }
+  .dish-rail {
+    padding: .72rem var(--inner-gutter) .65rem;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--rail-line);
+    background: linear-gradient(110deg, var(--rail-top), var(--rail-mid) 66%, var(--rail-bottom));
+  }
+  .dish-rail dl {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: .55rem;
+  }
+  .dish-rail dl > div + div {
+    margin-block-start: 0;
+    padding-inline-start: .48rem;
+    border-inline-start: 1px solid var(--rail-line);
+  }
+  .dish-rail dl > div::after { display: none; }
+  .dish-rail dt { font-size: .81rem; }
+  .dish-rail dd { font-size: 1.21rem; }
+  .dish-rail .rail-shape { font-size: .93rem; }
+  .rail-time-note { margin-block-start: .55rem; padding: .26rem .43rem; }
+  .rail-profile { display: none; }
+  .rail-taste { margin-block-start: .4rem; }
+  .rail-actions { display: flex; gap: .42rem; margin-block-start: .48rem; }
+  .rail-actions > button { flex: 1; width: auto; min-width: 0; margin-block-start: 0; }
+  .rail-story-trigger { display: inline-flex; }
+  .dish-description { max-width: 31rem; }
 }
 
 @media (max-width: 23rem) {
