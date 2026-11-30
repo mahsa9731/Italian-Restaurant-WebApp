@@ -1,0 +1,101 @@
+import { ChevronDown, CookingPot, MapPin, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { formatNumber, getDish, type Dish } from "@/lib/menu";
+
+export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
+  return (
+    <nav className={className} aria-label="انواع پاستا">
+      {dishes.map((dish) => <a key={dish} href={"#dish-" + dish}>{getDish(dish).shape}</a>)}
+    </nav>
+  );
+}
+
+type NavigationActions = {
+  cartCount: number;
+  onRestaurants: (opener: HTMLElement) => void;
+  onCart: (opener: HTMLElement) => void;
+};
+
+export function MenuHeader({
+  restaurant,
+  dishes,
+  cartCount,
+  onRestaurants,
+  onCart,
+}: NavigationActions & { restaurant: string; dishes: readonly Dish["id"][] }) {
+  return (
+    <header className="site-header">
+      <div className="frame header-content">
+        <a className="brand" href="#menu">
+          <Utensils size={18} strokeWidth={1.7} aria-hidden="true" />
+          <span>میز ایتالیایی</span>
+        </a>
+        <DishNavigation dishes={dishes} className="dish-switcher header-dishes" />
+        <div className="header-actions">
+          <Button
+            type="button"
+            variant="outline"
+            className="restaurant-trigger"
+            aria-haspopup="dialog"
+            aria-label={"انتخاب رستوران، " + restaurant}
+            onClick={(event) => onRestaurants(event.currentTarget)}
+          >
+            <MapPin size={17} aria-hidden="true" />
+            <span>{restaurant}</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="cart-trigger"
+            aria-haspopup="dialog"
+            aria-label={"سبد سفارش، " + formatNumber(cartCount) + " آیتم"}
+            onClick={(event) => onCart(event.currentTarget)}
+          >
+            <ShoppingBag size={17} aria-hidden="true" />
+            <span className="cart-trigger-label">سبد سفارش</span>
+            <span className="cart-count" aria-hidden="true">{formatNumber(cartCount)}</span>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function MenuShortcuts({
+  cartCount,
+  onRestaurants,
+  onCart,
+  onCustomize,
+}: NavigationActions & { onCustomize: (opener: HTMLElement) => void }) {
+  return (
+    <nav className="menu-shortcuts" aria-label="میان‌برهای منو">
+      <a href="#menu" className="shortcut">
+        <CookingPot size={20} aria-hidden="true" />
+        <span>منو</span>
+      </a>
+      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onRestaurants(event.currentTarget)}>
+        <MapPin size={20} aria-hidden="true" />
+        <span>رستوران‌ها</span>
+      </button>
+      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onCustomize(event.currentTarget)}>
+        <SlidersHorizontal size={20} aria-hidden="true" />
+        <span>شخصی‌سازی</span>
+      </button>
+      <button
+        type="button"
+        className="shortcut"
+        aria-haspopup="dialog"
+        aria-label={"سبد سفارش، " + formatNumber(cartCount) + " آیتم"}
+        onClick={(event) => onCart(event.currentTarget)}
+      >
+        <span className="shortcut-icon" aria-hidden="true">
+          <ShoppingBag size={20} />
+          {cartCount > 0 && <span className="shortcut-count">{formatNumber(cartCount)}</span>}
+        </span>
+        <span>سبد سفارش</span>
+      </button>
+    </nav>
+  );
+}

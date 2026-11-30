@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { Check, ChevronDown, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ChevronDown, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getToppings, type Dish, type ToppingId } from "@/lib/menu";
 import { cn } from "@/lib/utils";
 import { Price } from "./price";
+import { ToppingChoices } from "./topping-choices";
 
 type PastaCardProps = {
   dish: Dish;
@@ -16,14 +17,14 @@ type PastaCardProps = {
   selectedIds: ToppingId[];
   onToggle: (id: ToppingId) => void;
   onClear: () => void;
+  onCustomize: (opener: HTMLElement) => void;
   onAdd: (dishId: Dish["id"], toppings: ToppingId[]) => void;
 };
 
-export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onAdd }: PastaCardProps) {
+export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onAdd }: PastaCardProps) {
   const [showSummary, setShowSummary] = useState(false);
   const toppingButtons = useRef<HTMLDivElement>(null);
-  const availableToppings = getToppings(dish.toppingIds);
-  const selected = availableToppings.filter(({ id }) => selectedIds.includes(id));
+  const selected = getToppings(selectedIds);
   const toppingTotal = selected.reduce((sum, topping) => sum + topping.price, 0);
   const hasToppings = selected.length > 0;
   const titleId = dish.id + "-title";
@@ -83,9 +84,16 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
             <dd className="rail-shape">{dish.shape}</dd>
           </div>
         </dl>
-        <a className="rail-link" href={"#" + toppingsId}>
-          <span>شخصی‌سازی</span> <ChevronDown size={14} aria-hidden="true" />
-        </a>
+        <Button
+          type="button"
+          variant="outline"
+          className="rail-customize"
+          aria-haspopup="dialog"
+          onClick={(event) => onCustomize(event.currentTarget)}
+        >
+          <SlidersHorizontal size={15} aria-hidden="true" />
+          شخصی‌سازی
+        </Button>
       </aside>
 
       <section className="toppings-section" aria-labelledby={toppingsId}>
@@ -93,32 +101,12 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
           <h3 id={toppingsId}>تاپینگ‌های دلخواه</h3>
           <span>اختیاری</span>
         </div>
-        <div className="toppings-grid" ref={toppingButtons}>
-          {availableToppings.map((topping) => {
-            const isSelected = selectedIds.includes(topping.id);
-            return (
-              <button
-                key={topping.id}
-                type="button"
-                className="topping-card"
-                aria-pressed={isSelected}
-                onClick={() => onToggle(topping.id)}
-              >
-                <strong>{topping.name}</strong>
-                <span className="topping-photo">
-                  <Image src={topping.image} alt="" fill sizes="(max-width: 600px) 125px, 185px" />
-                </span>
-                <span className="topping-description">{topping.description}</span>
-                <span className="topping-action">
-                  <Price value={topping.price} />
-                  <span className="topping-toggle" aria-hidden="true">
-                    {isSelected ? <Check size={15} /> : <Plus size={15} />}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ToppingChoices
+          toppingIds={dish.toppingIds}
+          selectedIds={selectedIds}
+          onToggle={onToggle}
+          gridRef={toppingButtons}
+        />
       </section>
 
       <div className="dish-order">
