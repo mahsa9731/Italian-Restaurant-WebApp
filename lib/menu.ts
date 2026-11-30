@@ -1,22 +1,22 @@
 export const toppings = [
-  { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 45000, image: "/images/parmesan.webp" },
-  { id: "mushroom", name: "قارچ", description: "تفت‌داده‌شده", price: 39000, image: "/images/mushroom.webp" },
-  { id: "basil-tomato", name: "گوجه و ریحان", description: "گوجه گیلاسی برشته", price: 32000, image: "/images/basil-tomato.webp" },
-  { id: "olives", name: "زیتون سیاه", description: "حلقه‌شده", price: 29000, image: "/images/olives.webp" },
-  { id: "mozzarella", name: "موزارلا", description: "تکه‌های پنیر تازه", price: 49000, image: "/images/mozzarella.webp" },
-  { id: "zucchini", name: "کدوی گریل‌شده", description: "برش‌های کدوی سبز", price: 35000, image: "/images/zucchini.webp" },
-  { id: "sun-dried-tomato", name: "گوجهٔ خشک", description: "ورقه‌های گوجهٔ آفتاب‌خشک", price: 38000, image: "/images/sun-dried-tomato.webp" },
-  { id: "pine-nuts", name: "دانهٔ کاج", description: "دانه‌های برشته", price: 55000, image: "/images/pine-nuts.webp" },
+  { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 61000, image: "/images/parmesan.webp" },
+  { id: "mushroom", name: "قارچ", description: "تفت‌داده‌شده", price: 53000, image: "/images/mushroom.webp" },
+  { id: "basil-tomato", name: "گوجه و ریحان", description: "گوجه گیلاسی برشته", price: 43000, image: "/images/basil-tomato.webp" },
+  { id: "olives", name: "زیتون سیاه", description: "حلقه‌شده", price: 39000, image: "/images/olives.webp" },
+  { id: "mozzarella", name: "موزارلا", description: "تکه‌های پنیر تازه", price: 66000, image: "/images/mozzarella.webp" },
+  { id: "zucchini", name: "کدوی گریل‌شده", description: "برش‌های کدوی سبز", price: 47000, image: "/images/zucchini.webp" },
+  { id: "sun-dried-tomato", name: "گوجهٔ خشک", description: "ورقه‌های گوجهٔ آفتاب‌خشک", price: 51000, image: "/images/sun-dried-tomato.webp" },
+  { id: "pine-nuts", name: "دانهٔ کاج", description: "دانه‌های برشته", price: 74000, image: "/images/pine-nuts.webp" },
 ] as const;
 
 export type Topping = (typeof toppings)[number];
 export type ToppingId = Topping["id"];
 
 export const categories = [
-  { id: "pasta", label: "پاستا", title: "پاستاهای رستوران", backdrop: "/images/italy/pasta.webp" },
-  { id: "pizza", label: "پیتزا", title: "پیتزاهای رستوران", backdrop: "/images/italy/pizza.webp" },
-  { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای رستوران", backdrop: "/images/italy/antipasti.webp" },
-  { id: "dessert", label: "دسر", title: "دسرهای رستوران", backdrop: "/images/italy/dessert.webp" },
+  { id: "pasta", label: "پاستا", title: "پاستاهای رستوران", city: "بولونیا", cityImage: "/images/cities/pasta.webp" },
+  { id: "pizza", label: "پیتزا", title: "پیتزاهای رستوران", city: "ناپل", cityImage: "/images/cities/pizza.webp" },
+  { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای رستوران", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
+  { id: "dessert", label: "دسر", title: "دسرهای رستوران", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
 ] as const;
 
 export type CategoryId = (typeof categories)[number]["id"];
@@ -25,9 +25,30 @@ export function getCategory(id: CategoryId) {
   return categories.find((category) => category.id === id)!;
 }
 
+export const dishPreferences = [
+  { id: "spicy", label: "تند" },
+  { id: "herbal", label: "سبزی و ریحان" },
+  { id: "lower-energy", label: "کم‌انرژی‌تر" },
+  { id: "no-cheese", label: "بدون پنیر در دستور پایه" },
+  { id: "coffee", label: "قهوه‌ای" },
+  { id: "fruit", label: "میوه‌ای" },
+] as const;
+
+export type DishPreference = (typeof dishPreferences)[number]["id"];
+
+export const menuSorts = [
+  { id: "menu", label: "ترتیب منو" },
+  { id: "price-up", label: "ارزان‌تر اول" },
+  { id: "price-down", label: "گران‌تر اول" },
+  { id: "quick", label: "آماده‌سازی سریع‌تر" },
+] as const;
+
+export type MenuSort = (typeof menuSorts)[number]["id"];
+
 export const dishes = [
   {
     id: "alfredo",
+    preferences: [],
     category: "pasta",
     taste: "کره‌ای و ملایم",
     suitable: "اگر سس کره‌ای و طعم پنیر را می‌پسندید، آلفردو انتخاب خوبی است.",
@@ -43,6 +64,7 @@ export const dishes = [
   },
   {
     id: "pesto",
+    preferences: ["herbal"],
     category: "pasta",
     taste: "سبز و معطر",
     suitable: "اگر عطر سبزی تازه را دوست دارید، ریحان طعم اصلی این پاستاست. برای سبزی بیشتر کدوی گریل‌شده را اضافه کنید.",
@@ -58,6 +80,7 @@ export const dishes = [
   },
   {
     id: "pomodoro",
+    preferences: ["lower-energy", "no-cheese", "herbal"],
     category: "pasta",
     taste: "گوجه‌ای و سبک‌تر",
     suitable: "اگر گوجه و طعم ملایم می‌پسندید، این غذا یکی از گزینه‌های کم‌کالری‌تر منوی پاستاست.",
@@ -73,6 +96,7 @@ export const dishes = [
   },
   {
     id: "arrabbiata",
+    preferences: ["spicy", "no-cheese"],
     category: "pasta",
     taste: "تند و گوجه‌ای",
     suitable: "اگر تندی محسوس دوست دارید، فلفل قرمز در این پاستا طعم شاخصی دارد.",
@@ -88,6 +112,7 @@ export const dishes = [
   },
   {
     id: "tagliatelle",
+    preferences: [],
     category: "pasta",
     taste: "قارچی و کره‌ای",
     suitable: "اگر طعم قارچ و عطر آویشن را می‌پسندید، این پاستای کره‌ای انتخاب خوبی است.",
@@ -103,6 +128,7 @@ export const dishes = [
   },
   {
     id: "margherita",
+    preferences: ["herbal"],
     category: "pizza",
     name: "پیتزا مارگاریتا",
     shape: "مارگاریتا",
@@ -118,6 +144,7 @@ export const dishes = [
   },
   {
     id: "marinara",
+    preferences: ["lower-energy", "no-cheese"],
     category: "pizza",
     name: "پیتزا مارینارا",
     shape: "مارینارا",
@@ -133,6 +160,7 @@ export const dishes = [
   },
   {
     id: "caprese",
+    preferences: ["herbal"],
     category: "antipasti",
     name: "سالاد کاپره‌زه",
     shape: "کاپره‌زه",
@@ -148,6 +176,7 @@ export const dishes = [
   },
   {
     id: "bruschetta",
+    preferences: ["lower-energy", "no-cheese", "herbal"],
     category: "antipasti",
     name: "بروسکتای گوجه",
     shape: "بروسکتا",
@@ -163,6 +192,7 @@ export const dishes = [
   },
   {
     id: "tiramisu",
+    preferences: ["coffee"],
     category: "dessert",
     name: "تیرامیسو",
     shape: "تیرامیسو",
@@ -178,6 +208,7 @@ export const dishes = [
   },
   {
     id: "panna-cotta",
+    preferences: ["fruit", "lower-energy"],
     category: "dessert",
     name: "پاناکوتای وانیلی",
     shape: "پاناکوتا",
@@ -194,6 +225,7 @@ export const dishes = [
 ] as const satisfies ReadonlyArray<{
   id: string;
   category: CategoryId;
+  preferences: readonly DishPreference[];
   name: string;
   shape: string;
   taste: string;
@@ -210,12 +242,12 @@ export const dishes = [
 export type Dish = (typeof dishes)[number];
 
 const traditionalDishes = [
-  { dishId: "margherita", price: 389000 },
-  { dishId: "marinara", price: 329000 },
-  { dishId: "caprese", price: 195000 },
-  { dishId: "bruschetta", price: 175000 },
-  { dishId: "tiramisu", price: 225000 },
-  { dishId: "panna-cotta", price: 195000 },
+  { dishId: "margherita", price: 535000 },
+  { dishId: "marinara", price: 455000 },
+  { dishId: "caprese", price: 270000 },
+  { dishId: "bruschetta", price: 240000 },
+  { dishId: "tiramisu", price: 310000 },
+  { dishId: "panna-cotta", price: 270000 },
 ] as const;
 
 type Restaurant = {
@@ -225,9 +257,9 @@ type Restaurant = {
 };
 
 export const restaurants = [
-  { id: "roma", name: "روما", menu: [{ dishId: "alfredo", price: 345000 }, { dishId: "pesto", price: 325000 }, { dishId: "pomodoro", price: 295000 }, { dishId: "arrabbiata", price: 315000 }, { dishId: "tagliatelle", price: 365000 }, ...traditionalDishes] },
-  { id: "firenze", name: "فیرنزه", menu: [{ dishId: "pesto", price: 339000 }, { dishId: "alfredo", price: 359000 }, { dishId: "pomodoro", price: 305000 }, { dishId: "tagliatelle", price: 379000 }, { dishId: "arrabbiata", price: 325000 }, ...traditionalDishes] },
-  { id: "napoli", name: "ناپولی", menu: [{ dishId: "pomodoro", price: 309000 }, { dishId: "pesto", price: 329000 }, { dishId: "alfredo", price: 349000 }, { dishId: "arrabbiata", price: 329000 }, { dishId: "tagliatelle", price: 369000 }, ...traditionalDishes] },
+  { id: "roma", name: "روما", menu: [{ dishId: "alfredo", price: 475000 }, { dishId: "pesto", price: 450000 }, { dishId: "pomodoro", price: 405000 }, { dishId: "arrabbiata", price: 435000 }, { dishId: "tagliatelle", price: 505000 }, ...traditionalDishes] },
+  { id: "firenze", name: "فیرنزه", menu: [{ dishId: "pesto", price: 470000 }, { dishId: "alfredo", price: 495000 }, { dishId: "pomodoro", price: 420000 }, { dishId: "tagliatelle", price: 525000 }, { dishId: "arrabbiata", price: 450000 }, ...traditionalDishes] },
+  { id: "napoli", name: "ناپولی", menu: [{ dishId: "pomodoro", price: 425000 }, { dishId: "pesto", price: 455000 }, { dishId: "alfredo", price: 480000 }, { dishId: "arrabbiata", price: 455000 }, { dishId: "tagliatelle", price: 510000 }, ...traditionalDishes] },
 ] as const satisfies readonly Restaurant[];
 
 export function getDish(id: Dish["id"]) {

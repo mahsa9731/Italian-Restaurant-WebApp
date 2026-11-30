@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { CookingPot, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
+import { CookingPot, MapPin, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
 
+import { CategoryBackdrop } from "@/components/category-backdrop";
+import { MenuControls } from "@/components/menu-controls";
 import { DishPhoto } from "@/components/dish-photo";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
@@ -15,8 +17,8 @@ import { ToppingChoices } from "@/components/topping-choices";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  cartLineKey, cartLinePrice, categories, dishes, formatNumber, getCategory, getDish, getToppings, restaurants, restoreCart, toppings,
-  type CartLine, type CategoryId, type Dish, type ToppingId,
+  cartLineKey, cartLinePrice, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, getToppings, restaurants, restoreCart, toppings,
+  type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
 
 const STORAGE_KEY = "miz-italiai-cart-v1";
@@ -29,6 +31,8 @@ type MenuDialog =
 export function Menu() {
   const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
   const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
+  const [preference, setPreference] = useState<DishPreference | "all">("all");
+  const [sort, setSort] = useState<MenuSort>("menu");
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [restored, setRestored] = useState(false);
@@ -42,7 +46,16 @@ export function Menu() {
 
   const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
   const category = getCategory(categoryId);
-  const activeMenu = restaurant.menu.filter(({ dishId }) => getDish(dishId).category === categoryId);
+  const categoryMenu = restaurant.menu.filter(({ dishId }) => getDish(dishId).category === categoryId);
+  const availablePreferences = dishPreferences.filter(({ id }) =>
+    categoryMenu.some(({ dishId }) => getDish(dishId).preferences.some((tag) => tag === id))
+  );
+  const activeMenu = categoryMenu.filter(({ dishId }) =>
+    preference === "all" || getDish(dishId).preferences.some((tag) => tag === preference)
+  );
+  if (sort === "price-up") activeMenu.sort((a, b) => a.price - b.price);
+  if (sort === "price-down") activeMenu.sort((a, b) => b.price - a.price);
+  if (sort === "quick") activeMenu.sort((a, b) => getDish(a.dishId).minutes - getDish(b.dishId).minutes);
   const dishIds = activeMenu.map(({ dishId }) => dishId);
   const canCustomize = dishIds.some((id) => getDish(id).toppingIds.length > 0);
   const storyDish = dialog?.kind === "story" ? getDish(dialog.dishId) : null;
@@ -88,14 +101,19 @@ export function Menu() {
       const linkedCategory = categories.find(({ id }) => anchor === "category-" + id);
       if (linkedCategory) {
         setCategoryId(linkedCategory.id);
+        setPreference("all");
         return;
       }
       const linkedDish = dishes.find(({ id }) => anchor === "dish-" + id);
       if (linkedDish) {
         if (!document.getElementById(anchor)) pendingAnchor.current = anchor;
         setCategoryId(linkedDish.category);
+        setPreference((current) =>
+          linkedDish.preferences.some((tag) => tag === current) ? current : "all"
+        );
       } else if (!anchor) {
         setCategoryId("pasta");
+        setPreference("all");
       }
     }
 
@@ -115,13 +133,14 @@ export function Menu() {
       target.scrollIntoView({ block: "start" });
       pendingAnchor.current = null;
     }
-  }, [categoryId]);
+  }, [categoryId, preference]);
 
   function selectCategory(id: CategoryId) {
     if (id === categoryId) return;
     window.clearTimeout(previewTimer.current);
     setPreviewDishId(null);
     setCategoryId(id);
+    setPreference("all");
     window.history.pushState(window.history.state, "", "#category-" + id);
   }
 
@@ -141,6 +160,7 @@ export function Menu() {
   function selectSearchResult(dishId: Dish["id"]) {
     searchTarget.current = dishId;
     setCategoryId(getDish(dishId).category);
+    setPreference("all");
     setDialog(null);
   }
 
@@ -230,18 +250,25 @@ export function Menu() {
           />
 
           <div className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
-            <div
-              key={category.id}
-              className="category-backdrop"
-              aria-hidden="true"
-              style={{ "--category-props": 'url("' + category.backdrop + '")' } as CSSProperties}
-            />
+            <CategoryBackdrop key={category.id} category={category} />
             <main id="menu" className="frame main" tabIndex={-1}>
               <div className="menu-heading">
-                <h1>{category.title} {restaurant.name}</h1>
+                <div className="category-heading-copy">
+                  <span className="category-city"><MapPin size={16} aria-hidden="true" /> {category.city}، ایتالیا</span>
+                  <h1>{category.title} {restaurant.name}</h1>
+                </div>
                 <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
               </div>
               <ItalyExplorer activeCategory={categoryId} onSelect={selectCategory} />
+              <MenuControls
+                preferences={availablePreferences}
+                preference={preference}
+                sort={sort}
+                count={activeMenu.length}
+                onPreference={setPreference}
+                onSort={setSort}
+                onReset={() => { setPreference("all"); setSort("menu"); }}
+              />
               <div className="menu-cards">
                 {activeMenu.map(({ dishId, price }, index) => {
                   const key = restaurantId + "/" + dishId;
