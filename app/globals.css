@@ -320,6 +320,18 @@
 }
 .header-dishes { justify-content: center; gap: .35rem; }
 .menu-dishes { display: none; }
+.dish-switcher[data-many="true"] {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: start;
+  flex-wrap: nowrap;
+  padding-block: .2rem .28rem;
+  overflow-x: auto;
+  scroll-padding-inline: .2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rail-mark) transparent;
+}
+.dish-switcher[data-many="true"] a { flex: none; }
 .dish-switcher a:hover { text-decoration: underline; color: #36492d; }
 .menu-scroll { overflow-x: clip; }
 .menu-cards { position: relative; display: grid; gap: 2.5rem; }
@@ -633,12 +645,18 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.dish-photo:is([data-dish="espresso"], [data-dish="cappuccino"]) {
+.dish-photo:is([data-dish="espresso"], [data-dish="cappuccino"], [data-dish="ristretto"],
+  [data-dish="espresso-macchiato"], [data-dish="caffe-orzo"], [data-dish="cioccolata-calda"]) {
   --dish-y: 42%;
   --dish-width: 60%;
 }
-.dish-photo:is([data-dish="limonata"], [data-dish="chinotto"]) {
+.dish-photo:is([data-dish="limonata"], [data-dish="chinotto"], [data-dish="caffe-latte"],
+  [data-dish="shakerato"], [data-dish="aranciata-rossa"], [data-dish="cedrata"], [data-dish="spritz-analcolico"]) {
   --dish-y: 35%;
+  --dish-width: 57%;
+}
+.dish-photo:is([data-dish="marocchino"], [data-dish="caffe-leccese"], [data-dish="bitter-rosso"]) {
+  --dish-y: 40%;
   --dish-width: 57%;
 }
 .dish-photo[data-dish="affogato"] { --dish-y: 42%; --dish-width: 67%; }

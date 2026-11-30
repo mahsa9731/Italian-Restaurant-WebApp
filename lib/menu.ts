@@ -1,3 +1,5 @@
+import { italianDrinks } from "./italian-drinks";
+
 export const toppings = [
   { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 61000, image: "/images/parmesan.webp" },
   { id: "mushroom", name: "قارچ", description: "تفت‌داده‌شده", price: 53000, image: "/images/mushroom.webp" },
@@ -40,6 +42,8 @@ export const dishPreferences = [
   { id: "fruit", label: "میوه‌ای" },
   { id: "hot", label: "گرم" },
   { id: "cold", label: "سرد" },
+  { id: "sparkling", label: "گازدار" },
+  { id: "caffeine-free", label: "بدون کافئین در دستور پایه" },
 ] as const;
 
 export type DishPreference = (typeof dishPreferences)[number]["id"];
@@ -312,7 +316,7 @@ export const dishes = [
   },
   {
     id: "limonata",
-    preferences: ["cold", "fruit"],
+    preferences: ["cold", "fruit", "sparkling", "caffeine-free"],
     category: "drinks",
     name: "لیموناتای سیسیلی",
     shape: "لیموناتا",
@@ -328,7 +332,7 @@ export const dishes = [
   },
   {
     id: "chinotto",
-    preferences: ["cold", "fruit"],
+    preferences: ["cold", "fruit", "sparkling", "caffeine-free"],
     category: "drinks",
     name: "کینوتو",
     shape: "کینوتو",
@@ -342,6 +346,7 @@ export const dishes = [
     calories: 125,
     toppingIds: ["lemon", "mint"],
   },
+  ...italianDrinks,
 ] as const satisfies ReadonlyArray<{
   id: string;
   category: CategoryId;
@@ -375,6 +380,7 @@ const traditionalDishes = [
   { dishId: "cappuccino", price: 175000 },
   { dishId: "limonata", price: 185000 },
   { dishId: "chinotto", price: 205000 },
+  ...italianDrinks.map(({ id: dishId, price }) => ({ dishId, price })),
 ] as const;
 
 type Restaurant = {

@@ -5,7 +5,7 @@ import { formatNumber, getDish, type Dish } from "@/lib/menu";
 
 export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
   return (
-    <nav className={className} aria-label="غذاهای این دسته">
+    <nav className={className} data-many={dishes.length > 6} aria-label="آیتم‌های این دسته">
       {dishes.map((dish) => <a key={dish} href={"#dish-" + dish}>{getDish(dish).shape}</a>)}
     </nav>
   );
