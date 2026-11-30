@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getDish, type Dish } from "@/lib/menu";
+import { getCategory, getDish, type Dish } from "@/lib/menu";
 import { Price } from "./price";
 
 function searchKey(value: string) {
@@ -32,7 +32,7 @@ export function MenuSearch({
   return (
     <>
       <DialogTitle className="dialog-heading">جست‌وجوی منو</DialogTitle>
-      <DialogDescription className="dialog-description">نام پاستا، سس یا مواد اصلی رو جست‌وجو کن.</DialogDescription>
+      <DialogDescription className="dialog-description">نام غذا یا مواد اصلی رو جست‌وجو کن.</DialogDescription>
       <label className="menu-search-field">
         <Search size={19} aria-hidden="true" />
         <input
@@ -40,22 +40,25 @@ export function MenuSearch({
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="مثلاً پنه یا قارچ پورچینی"
-          aria-label="جست‌وجوی پاستا"
+          placeholder="مثلاً مارگاریتا، کاکائو یا پنه"
+          aria-label="جست‌وجوی غذا"
         />
       </label>
       {results.length ? (
-        <ul className="menu-search-results" aria-label="پاستاها">
+        <ul className="menu-search-results" aria-label="نتیجه‌های جست‌وجو">
           {results.map(({ dishId, price }) => (
             <li key={dishId}>
               <button type="button" onClick={() => onSelect(dishId)}>
-                <strong>{getDish(dishId).name}</strong>
+                <span className="search-result-name">
+                  <strong>{getDish(dishId).name}</strong>
+                  <small>{getCategory(getDish(dishId).category).label}</small>
+                </span>
                 <Price value={price} />
               </button>
             </li>
           ))}
         </ul>
-      ) : <p className="menu-search-empty" role="status">پاستایی با این عبارت پیدا نشد.</p>}
+      ) : <p className="menu-search-empty" role="status">غذایی با این عبارت پیدا نشد.</p>}
     </>
   );
 }

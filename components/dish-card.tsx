@@ -2,14 +2,15 @@
 
 import { useRef, useState } from "react";
 import { DishPhoto } from "@/components/dish-photo";
-import { ChevronDown, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { BookOpen, ChevronDown, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatNumber, getToppings, type Dish, type ToppingId } from "@/lib/menu";
+import { formatNumber, getCategory, getToppings, type Dish, type ToppingId } from "@/lib/menu";
+import { DishStory } from "./dish-story";
 import { Price } from "./price";
 import { ToppingChoices } from "./topping-choices";
 
-type PastaCardProps = {
+type DishCardProps = {
   dish: Dish;
   basePrice: number;
   featured: boolean;
@@ -17,12 +18,14 @@ type PastaCardProps = {
   onToggle: (id: ToppingId) => void;
   onClear: () => void;
   onCustomize: (opener: HTMLElement) => void;
+  onStory: (opener: HTMLElement) => void;
   onPreview: () => void;
   onAdd: (dishId: Dish["id"], toppings: ToppingId[]) => void;
 };
 
-export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onPreview, onAdd }: PastaCardProps) {
+export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onStory, onPreview, onAdd }: DishCardProps) {
   const [showSummary, setShowSummary] = useState(false);
+  const customizable = dish.toppingIds.length > 0;
   const toppingButtons = useRef<HTMLDivElement>(null);
   const heroPhoto = useRef<HTMLDivElement>(null);
   const selected = getToppings(selectedIds);
@@ -58,15 +61,15 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
   }
 
   return (
-    <article className="dish-panel" id={"dish-" + dish.id} aria-labelledby={titleId} tabIndex={-1}>
+    <article className="dish-panel" data-customizable={customizable} id={"dish-" + dish.id} aria-labelledby={titleId} tabIndex={-1}>
       <section className="dish-hero" aria-labelledby={titleId}>
         <div className="dish-info">
-          <p className="dish-kicker">پاستا</p>
+          <p className="dish-kicker">{getCategory(dish.category).label}</p>
           <h2 id={titleId}>{dish.name}</h2>
           <p className="dish-description">{dish.description}</p>
           <div className="base-price">
             <Price value={basePrice} />
-            <span>قیمت پایه</span>
+            <span>{customizable ? "قیمت پایه" : "قیمت"}</span>
           </div>
         </div>
         <div className="hero-photo" ref={heroPhoto}>
@@ -81,42 +84,61 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
             <dd><bdi>{formatNumber(dish.minutes)}</bdi><span>دقیقه</span></dd>
           </div>
           <div>
-            <dt>انرژی</dt>
+            <dt>انرژی تقریبی</dt>
             <dd><bdi>{formatNumber(dish.calories)}</bdi><span>کیلوکالری</span></dd>
           </div>
-          <div>
-            <dt>نوع پاستا</dt>
-            <dd className="rail-shape">{dish.shape}</dd>
-          </div>
+          {dish.category === "pasta" && (
+            <div>
+              <dt>نوع پاستا</dt>
+              <dd className="rail-shape">{dish.shape}</dd>
+            </div>
+          )}
         </dl>
+        <span className="rail-taste">{dish.taste}</span>
+        <div className="rail-profile"><DishStory dish={dish} /></div>
         <Button
           type="button"
           variant="outline"
-          className="rail-customize"
+          className="rail-story-trigger"
           aria-haspopup="dialog"
-          onClick={(event) => onCustomize(event.currentTarget)}
+          aria-label={"ویژگی و داستان " + dish.name}
+          onClick={(event) => onStory(event.currentTarget)}
         >
-          <SlidersHorizontal size={15} aria-hidden="true" />
-          شخصی‌سازی
+          <BookOpen size={14} aria-hidden="true" />
+          ویژگی و داستان
         </Button>
+        {customizable && (
+          <Button
+            type="button"
+            variant="outline"
+            className="rail-customize"
+            aria-haspopup="dialog"
+            onClick={(event) => onCustomize(event.currentTarget)}
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            شخصی‌سازی
+          </Button>
+        )}
       </aside>
 
-      <section className="toppings-section" aria-labelledby={toppingsId}>
-        <div className="toppings-heading">
-          <h3 id={toppingsId}>تاپینگ‌های دلخواه</h3>
-          <span>اختیاری</span>
-        </div>
-        <ToppingChoices
-          toppingIds={dish.toppingIds}
-          selectedIds={selectedIds}
-          onToggle={toggleFromCard}
-          gridRef={toppingButtons}
-        />
-      </section>
+      {customizable && (
+        <section className="toppings-section" aria-labelledby={toppingsId}>
+          <div className="toppings-heading">
+            <h3 id={toppingsId}>تاپینگ‌های دلخواه</h3>
+            <span>اختیاری</span>
+          </div>
+          <ToppingChoices
+            toppingIds={dish.toppingIds}
+            selectedIds={selectedIds}
+            onToggle={toggleFromCard}
+            gridRef={toppingButtons}
+          />
+        </section>
+      )}
 
       <div className="dish-order">
         <div className="order-details">
-          <span className="order-label">جمع این پاستا</span>
+          <span className="order-label">{customizable ? "جمع با تاپینگ" : "قیمت این غذا"}</span>
           <div className="order-total" aria-live="polite"><Price value={basePrice + toppingTotal} /></div>
         </div>
         <Button type="button" size="lg" className="order-button" onClick={() => onAdd(dish.id, selectedIds)}>

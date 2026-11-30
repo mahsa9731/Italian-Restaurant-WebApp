@@ -1,30 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { CookingPot, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
 
 import { DishPhoto } from "@/components/dish-photo";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
-import { PastaCard } from "@/components/pasta-card";
+import { DishCard } from "@/components/dish-card";
+import { DishStory } from "@/components/dish-story";
+import { ItalyExplorer } from "@/components/italy-explorer";
 import { Price } from "@/components/price";
 import { ToppingChoices } from "@/components/topping-choices";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, restaurants, restoreCart, toppings,
-  type CartLine, type Dish, type ToppingId,
+  cartLineKey, cartLinePrice, categories, dishes, formatNumber, getCategory, getDish, getToppings, restaurants, restoreCart, toppings,
+  type CartLine, type CategoryId, type Dish, type ToppingId,
 } from "@/lib/menu";
 
 const STORAGE_KEY = "miz-italiai-cart-v1";
 type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
   | { kind: "cart" | "restaurants" | "search" }
-  | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] };
+  | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
+  | { kind: "story"; dishId: Dish["id"] };
 
 export function Menu() {
   const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
+  const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [restored, setRestored] = useState(false);
@@ -34,9 +38,14 @@ export function Menu() {
   const previewTimer = useRef<number | undefined>(undefined);
   const dialogOpener = useRef<HTMLElement | null>(null);
   const searchTarget = useRef<Dish["id"] | null>(null);
+  const pendingAnchor = useRef<string | null>(null);
 
   const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
-  const dishIds = restaurant.menu.map(({ dishId }) => dishId);
+  const category = getCategory(categoryId);
+  const activeMenu = restaurant.menu.filter(({ dishId }) => getDish(dishId).category === categoryId);
+  const dishIds = activeMenu.map(({ dishId }) => dishId);
+  const canCustomize = dishIds.some((id) => getDish(id).toppingIds.length > 0);
+  const storyDish = dialog?.kind === "story" ? getDish(dialog.dishId) : null;
   const customization = dialog?.kind === "customize" ? dialog : null;
   const customizedDish = customization ? getDish(customization.dishId) : null;
   const customizedTotal = customization
@@ -72,6 +81,50 @@ export function Menu() {
 
   useEffect(() => () => window.clearTimeout(previewTimer.current), []);
 
+  useEffect(() => {
+    function updateFromHash() {
+      const anchor = window.location.hash.slice(1);
+      pendingAnchor.current = null;
+      const linkedCategory = categories.find(({ id }) => anchor === "category-" + id);
+      if (linkedCategory) {
+        setCategoryId(linkedCategory.id);
+        return;
+      }
+      const linkedDish = dishes.find(({ id }) => anchor === "dish-" + id);
+      if (linkedDish) {
+        if (!document.getElementById(anchor)) pendingAnchor.current = anchor;
+        setCategoryId(linkedDish.category);
+      } else if (!anchor) {
+        setCategoryId("pasta");
+      }
+    }
+
+    updateFromHash();
+    window.addEventListener("hashchange", updateFromHash);
+    window.addEventListener("popstate", updateFromHash);
+    return () => {
+      window.removeEventListener("hashchange", updateFromHash);
+      window.removeEventListener("popstate", updateFromHash);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingAnchor.current) return;
+    const target = document.getElementById(pendingAnchor.current);
+    if (target) {
+      target.scrollIntoView({ block: "start" });
+      pendingAnchor.current = null;
+    }
+  }, [categoryId]);
+
+  function selectCategory(id: CategoryId) {
+    if (id === categoryId) return;
+    window.clearTimeout(previewTimer.current);
+    setPreviewDishId(null);
+    setCategoryId(id);
+    window.history.pushState(window.history.state, "", "#category-" + id);
+  }
+
   function openDialog(opener: HTMLElement, nextDialog: MenuDialog) {
     dialogOpener.current = opener;
     window.clearTimeout(previewTimer.current);
@@ -87,6 +140,7 @@ export function Menu() {
 
   function selectSearchResult(dishId: Dish["id"]) {
     searchTarget.current = dishId;
+    setCategoryId(getDish(dishId).category);
     setDialog(null);
   }
 
@@ -106,7 +160,7 @@ export function Menu() {
     });
   }
 
-  function customizeVisibleDish(opener: HTMLElement) {
+  function openVisibleDish(opener: HTMLElement) {
     const viewportGuide = window.innerHeight * 0.4;
     let closest = dishIds[0];
     let distance = Infinity;
@@ -119,7 +173,12 @@ export function Menu() {
         distance = gap;
       }
     }
-    openCustomizer(opener, closest);
+    if (!closest) return;
+    if (getDish(closest).toppingIds.length > 0) {
+      openCustomizer(opener, closest);
+    } else {
+      openDialog(opener, { kind: "story", dishId: closest });
+    }
   }
 
   function saveCustomization() {
@@ -162,7 +221,7 @@ export function Menu() {
   return (
     <DirectionProvider dir="rtl">
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <div className="menu-layout">
+        <div className="menu-layout" data-category={categoryId}>
           <MenuHeader
             dishes={dishIds}
             cartCount={cartCount}
@@ -171,22 +230,23 @@ export function Menu() {
           />
 
           <div className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
+            <div
+              key={category.id}
+              className="category-backdrop"
+              aria-hidden="true"
+              style={{ "--category-props": 'url("' + category.backdrop + '")' } as CSSProperties}
+            />
             <main id="menu" className="frame main" tabIndex={-1}>
               <div className="menu-heading">
-                <h1>منوی پاستای {restaurant.name}</h1>
+                <h1>{category.title} {restaurant.name}</h1>
                 <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
               </div>
+              <ItalyExplorer activeCategory={categoryId} onSelect={selectCategory} />
               <div className="menu-cards">
-                <div className="menu-garnish" aria-hidden="true">
-                  <span className="garnish-farfalle" />
-                  <span className="garnish-orange" />
-                  <span className="garnish-pepper" />
-                  <span className="garnish-basil" />
-                </div>
-                {restaurant.menu.map(({ dishId, price }, index) => {
+                {activeMenu.map(({ dishId, price }, index) => {
                   const key = restaurantId + "/" + dishId;
                   return (
-                    <PastaCard
+                    <DishCard
                       key={key}
                       dish={getDish(dishId)}
                       basePrice={price}
@@ -195,6 +255,7 @@ export function Menu() {
                       onToggle={(id) => toggleTopping(key, id)}
                       onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
                       onCustomize={(opener) => openCustomizer(opener, dishId)}
+                      onStory={(opener) => openDialog(opener, { kind: "story", dishId })}
                       onPreview={() => showInlinePreview(dishId)}
                       onAdd={addToCart}
                     />
@@ -214,7 +275,8 @@ export function Menu() {
             cartCount={cartCount}
             onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
-            onCustomize={customizeVisibleDish}
+            canCustomize={canCustomize}
+            onDishAction={openVisibleDish}
           />
         </div>
 
@@ -247,6 +309,14 @@ export function Menu() {
           }}
         >
           {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
+
+          {storyDish && (
+            <>
+              <DialogTitle className="dialog-heading">{storyDish.name}</DialogTitle>
+              <DialogDescription className="dialog-description">{storyDish.taste}</DialogDescription>
+              <div className="story-dialog-content"><DishStory dish={storyDish} /></div>
+            </>
+          )}
 
           {dialog?.kind === "restaurants" && (
             <>
@@ -291,7 +361,7 @@ export function Menu() {
               </div>
               <div className="customize-actions">
                 <div className="order-details" aria-live="polite">
-                  <span className="order-label">جمع این پاستا</span>
+                  <span className="order-label">جمع با تاپینگ</span>
                   <div className="order-total"><Price value={customizedTotal} /></div>
                 </div>
                 <Button type="button" size="lg" className="order-button" onClick={saveCustomization}>اعمال تغییرات</Button>
@@ -303,7 +373,7 @@ export function Menu() {
             <>
               <DialogTitle className="dialog-heading">سبد سفارش</DialogTitle>
               <DialogDescription className="dialog-description">
-                پاستاها و تاپینگ‌هایی که انتخاب کردی.
+                غذاها و تاپینگ‌هایی که انتخاب کردی.
               </DialogDescription>
               {cart.length === 0 ? (
                 <div className="cart-empty">

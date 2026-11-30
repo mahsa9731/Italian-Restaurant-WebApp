@@ -1,11 +1,11 @@
-import { CookingPot, MapPin, Search, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
+import { BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
 
 export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
   return (
-    <nav className={className} aria-label="انواع پاستا">
+    <nav className={className} aria-label="غذاهای این دسته">
       {dishes.map((dish) => <a key={dish} href={"#dish-" + dish}>{getDish(dish).shape}</a>)}
     </nav>
   );
@@ -44,7 +44,7 @@ export function MenuHeader({
             onClick={(event) => onSearch(event.currentTarget)}
           >
             <Search size={19} aria-hidden="true" />
-            <span className="search-trigger-label">جست‌وجوی پاستا</span>
+            <span className="search-trigger-label">جست‌وجوی غذا</span>
           </Button>
           <Button
             type="button"
@@ -68,21 +68,22 @@ export function MenuShortcuts({
   cartCount,
   onRestaurants,
   onCart,
-  onCustomize,
-}: NavigationActions & { onCustomize: (opener: HTMLElement) => void }) {
+  canCustomize,
+  onDishAction,
+}: NavigationActions & { canCustomize: boolean; onDishAction: (opener: HTMLElement) => void }) {
   return (
     <nav className="menu-shortcuts" aria-label="میان‌برهای منو">
-      <a href="#menu" className="shortcut">
-        <CookingPot size={20} aria-hidden="true" />
-        <span>منو</span>
+      <a href="#italy" className="shortcut">
+        <Compass size={20} aria-hidden="true" />
+        <span>ایتالیا رو بگرد</span>
       </a>
       <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onRestaurants(event.currentTarget)}>
         <MapPin size={20} aria-hidden="true" />
         <span>رستوران‌ها</span>
       </button>
-      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onCustomize(event.currentTarget)}>
-        <SlidersHorizontal size={20} aria-hidden="true" />
-        <span>شخصی‌سازی</span>
+      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onDishAction(event.currentTarget)}>
+        {canCustomize ? <SlidersHorizontal size={20} aria-hidden="true" /> : <BookOpen size={20} aria-hidden="true" />}
+        <span>{canCustomize ? "شخصی‌سازی" : "داستان غذا"}</span>
       </button>
       <button
         type="button"
