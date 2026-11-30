@@ -36,7 +36,7 @@ export function ToppingChoices({
             <span className="topping-action">
               <Price value={topping.price} />
               <span className="topping-toggle" aria-hidden="true">
-                {selected ? <Check size={15} /> : <Plus size={15} />}
+                {selected ? <Check className="topping-check" size={15} /> : <Plus size={15} />}
               </span>
             </span>
           </button>

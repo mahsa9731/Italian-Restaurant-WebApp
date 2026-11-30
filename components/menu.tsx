@@ -6,6 +6,7 @@ import { CookingPot, MapPin, Minus, Plus, ShoppingBag, Utensils } from "lucide-r
 
 import { CategoryBackdrop } from "@/components/category-backdrop";
 import { MenuControls } from "@/components/menu-controls";
+import { DishCustomizer } from "@/components/dish-customizer";
 import { DishPhoto } from "@/components/dish-photo";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
@@ -13,7 +14,6 @@ import { DishCard } from "@/components/dish-card";
 import { DishStory } from "@/components/dish-story";
 import { ItalyExplorer } from "@/components/italy-explorer";
 import { Price } from "@/components/price";
-import { ToppingChoices } from "@/components/topping-choices";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -61,9 +61,8 @@ export function Menu() {
   const storyDish = dialog?.kind === "story" ? getDish(dialog.dishId) : null;
   const customization = dialog?.kind === "customize" ? dialog : null;
   const customizedDish = customization ? getDish(customization.dishId) : null;
-  const customizedTotal = customization
-    ? (restaurant.menu.find(({ dishId }) => dishId === customization.dishId)?.price ?? 0)
-      + getToppings(customization.selectedIds).reduce((total, topping) => total + topping.price, 0)
+  const customizedBasePrice = customization
+    ? restaurant.menu.find(({ dishId }) => dishId === customization.dishId)?.price ?? 0
     : 0;
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
   const grandTotal = cart.reduce((sum, item) => sum + cartLinePrice(item) * item.quantity, 0);
@@ -241,7 +240,7 @@ export function Menu() {
   return (
     <DirectionProvider dir="rtl">
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <div className="menu-layout" data-category={categoryId}>
+        <div className="menu-layout menu-theme" data-category={categoryId}>
           <MenuHeader
             dishes={dishIds}
             cartCount={cartCount}
@@ -308,7 +307,7 @@ export function Menu() {
         </div>
 
         {previewDishId && (
-          <div className="inline-plate-preview" key={previewDishId}>
+          <div className="inline-plate-preview menu-theme" data-category={getDish(previewDishId).category} key={previewDishId}>
             <DishPhoto
               dish={getDish(previewDishId)}
               selectedIds={selections[restaurantId + "/" + previewDishId] ?? []}
@@ -320,7 +319,8 @@ export function Menu() {
         <div role="status" className={feedback ? "cart-feedback" : "sr-only"}>{feedback}</div>
 
         <DialogContent
-          className={customization ? "menu-dialog customize-dialog" : "menu-dialog"}
+          className={customization ? "menu-dialog menu-theme customize-dialog" : "menu-dialog menu-theme"}
+          data-category={customizedDish?.category ?? storyDish?.category ?? categoryId}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (searchTarget.current) {
@@ -367,33 +367,22 @@ export function Menu() {
           )}
 
           {customization && customizedDish && (
-            <>
-              <DialogTitle className="dialog-heading">شخصی‌سازی {customizedDish.name}</DialogTitle>
-              <DialogDescription className="dialog-description">تاپینگ‌های دلخواهت رو انتخاب کن.</DialogDescription>
-              <div className="customize-workspace">
-                <div className="customize-preview">
-                  <DishPhoto dish={customizedDish} selectedIds={customization.selectedIds} />
-                </div>
-                <ToppingChoices
-                  toppingIds={customizedDish.toppingIds}
-                  selectedIds={customization.selectedIds}
-                  onToggle={(id) => setDialog((current) => {
-                    if (current?.kind !== "customize") return current;
-                    const selectedIds = current.selectedIds.includes(id)
-                      ? current.selectedIds.filter((item) => item !== id)
-                      : [...current.selectedIds, id];
-                    return { ...current, selectedIds };
-                  })}
-                />
-              </div>
-              <div className="customize-actions">
-                <div className="order-details" aria-live="polite">
-                  <span className="order-label">جمع با تاپینگ</span>
-                  <div className="order-total"><Price value={customizedTotal} /></div>
-                </div>
-                <Button type="button" size="lg" className="order-button" onClick={saveCustomization}>اعمال تغییرات</Button>
-              </div>
-            </>
+            <DishCustomizer
+              dish={customizedDish}
+              basePrice={customizedBasePrice}
+              selectedIds={customization.selectedIds}
+              onToggle={(id) => setDialog((current) => {
+                if (current?.kind !== "customize") return current;
+                const selectedIds = current.selectedIds.includes(id)
+                  ? current.selectedIds.filter((item) => item !== id)
+                  : [...current.selectedIds, id];
+                return { ...current, selectedIds };
+              })}
+              onClear={() => setDialog((current) =>
+                current?.kind === "customize" ? { ...current, selectedIds: [] } : current
+              )}
+              onApply={saveCustomization}
+            />
           )}
 
           {dialog?.kind === "cart" && (

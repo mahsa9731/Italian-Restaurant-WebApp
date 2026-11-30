@@ -57,9 +57,11 @@ export function DishPhoto({
                   top: y + "%",
                   width: size + "%",
                   "--garnish-angle": rotation + "deg",
+                  "--garnish-drift": ((x - 50) / 8).toFixed(2) + "rem",
+                  "--garnish-height": (2.45 + (100 - y) / 82).toFixed(2) + "rem",
                 } as CSSProperties}
               >
-                <Image src={"/images/toppings/" + id + ".webp"} fill alt="" sizes="90px" />
+                <Image src={"/images/toppings/" + id + ".webp"} fill alt="" sizes="90px" loading={featured ? "eager" : "lazy"} />
               </span>
             );
           })}
