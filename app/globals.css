@@ -55,16 +55,12 @@
 }
 
 @layer base {
-  html {
-    color-scheme: light;
-    scroll-padding-block: calc(var(--header-height) + var(--safe-top) + .65rem) var(--shortcut-space);
-  }
+  html { color-scheme: light; }
   body {
     @apply font-sans text-foreground antialiased;
     background: radial-gradient(ellipse at 49% 0%, #ebe8e2 0%, #e2dfd7 47%, #d9d5cc 100%);
     background-attachment: fixed;
     min-height: 100dvh;
-    padding-block-end: var(--shortcut-space);
     font-size: 1rem;
     line-height: 1.65;
   }
@@ -80,10 +76,17 @@
   margin-inline: auto;
 }
 
+.menu-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+}
+.menu-scroll { min-height: 0; overflow-y: auto; scroll-padding-block: .65rem; }
+.menu-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .site-header {
-  position: sticky;
+  position: relative;
   z-index: 20;
-  inset-block-start: 0;
   padding-block-start: var(--safe-top);
   border-block-end: 1px solid #cfc9be;
   background: #f6f2e8;
@@ -184,7 +187,7 @@
 .menu-cards { position: relative; display: grid; gap: 2.5rem; }
 .menu-garnish { display: none; }
 @media (min-width: 58rem) {
-  .menu-garnish { display: block; pointer-events: none; }
+  .menu-garnish { position: absolute; inset: 0; display: block; pointer-events: none; }
   .menu-garnish span {
     position: absolute;
     aspect-ratio: 1;
@@ -463,14 +466,12 @@
 }
 .footer-note { margin-inline-start: auto; color: var(--muted-foreground); }
 .menu-shortcuts {
-  position: fixed;
+  position: relative;
   z-index: 25;
-  inset-inline: 0;
-  inset-block-end: calc(.6rem + var(--safe-bottom));
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: min(35rem, calc(100% - 2 * (var(--page-inset) + var(--safe-side))));
-  margin-inline: auto;
+  margin: .5rem auto calc(.6rem + var(--safe-bottom));
   padding: .25rem;
   border: 1px solid #d6ccba;
   border-radius: 1rem;

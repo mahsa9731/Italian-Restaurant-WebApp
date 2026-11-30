@@ -142,59 +142,63 @@ export function Menu() {
   return (
     <DirectionProvider dir="rtl">
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <MenuHeader
-          restaurant={restaurant.name}
-          dishes={dishIds}
-          cartCount={cartCount}
-          onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
-          onCart={(opener) => openDialog(opener, { kind: "cart" })}
-        />
+        <div className="menu-layout">
+          <MenuHeader
+            restaurant={restaurant.name}
+            dishes={dishIds}
+            cartCount={cartCount}
+            onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
+            onCart={(opener) => openDialog(opener, { kind: "cart" })}
+          />
 
-        <main id="menu" className="frame main" tabIndex={-1}>
-          <div className="menu-heading">
-            <h1>منوی پاستای {restaurant.name}</h1>
-            <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
-          </div>
-          <div className="menu-cards">
-            <div className="menu-garnish" aria-hidden="true">
-              <span className="garnish-farfalle" />
-              <span className="garnish-orange" />
-              <span className="garnish-pepper" />
-              <span className="garnish-basil" />
-            </div>
-            {restaurant.menu.map(({ dishId, price }, index) => {
-              const key = restaurantId + "/" + dishId;
-              return (
-                <PastaCard
-                  key={key}
-                  dish={getDish(dishId)}
-                  basePrice={price}
-                  featured={index === 0}
-                  selectedIds={selections[key] ?? []}
-                  onToggle={(id) => toggleTopping(key, id)}
-                  onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
-                  onCustomize={(opener) => openCustomizer(opener, dishId)}
-                  onAdd={addToCart}
-                />
-              );
-            })}
-          </div>
-        </main>
+          <div className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
+            <main id="menu" className="frame main" tabIndex={-1}>
+              <div className="menu-heading">
+                <h1>منوی پاستای {restaurant.name}</h1>
+                <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
+              </div>
+              <div className="menu-cards">
+                <div className="menu-garnish" aria-hidden="true">
+                  <span className="garnish-farfalle" />
+                  <span className="garnish-orange" />
+                  <span className="garnish-pepper" />
+                  <span className="garnish-basil" />
+                </div>
+                {restaurant.menu.map(({ dishId, price }, index) => {
+                  const key = restaurantId + "/" + dishId;
+                  return (
+                    <PastaCard
+                      key={key}
+                      dish={getDish(dishId)}
+                      basePrice={price}
+                      featured={index === 0}
+                      selectedIds={selections[key] ?? []}
+                      onToggle={(id) => toggleTopping(key, id)}
+                      onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
+                      onCustomize={(opener) => openCustomizer(opener, dishId)}
+                      onAdd={addToCart}
+                    />
+                  );
+                })}
+              </div>
+            </main>
 
-        <footer className="site-footer frame">
-          <Utensils size={15} aria-hidden="true" />
-          <span>میز ایتالیایی</span>
-          <span className="footer-note">منوی نمونه</span>
-        </footer>
+            <footer className="site-footer frame">
+              <Utensils size={15} aria-hidden="true" />
+              <span>میز ایتالیایی</span>
+              <span className="footer-note">منوی نمونه</span>
+            </footer>
+          </div>
+
+          <MenuShortcuts
+            cartCount={cartCount}
+            onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
+            onCart={(opener) => openDialog(opener, { kind: "cart" })}
+            onCustomize={customizeVisibleDish}
+          />
+        </div>
 
         <div role="status" className={feedback ? "cart-feedback" : "sr-only"}>{feedback}</div>
-
-        <MenuShortcuts
-          cartCount={cartCount}
-          onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
-          onCart={(opener) => openDialog(opener, { kind: "cart" })}
-          onCustomize={customizeVisibleDish}
-        />
 
         <DialogContent
           className={customization ? "menu-dialog customize-dialog" : "menu-dialog"}
