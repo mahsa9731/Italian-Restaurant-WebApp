@@ -1,0 +1,58 @@
+import Image from "next/image";
+import { motion, useReducedMotion } from "motion/react";
+import { BookOpen, Leaf } from "lucide-react";
+
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { Dish } from "@/lib/menu";
+import { storyNotes } from "@/lib/story-notes";
+
+export function StoryDialog({ dish }: { dish: Dish }) {
+  const reduce = useReducedMotion();
+  return (
+    <>
+      <DialogTitle className="dialog-heading">داستان {dish.name}</DialogTitle>
+      <DialogDescription className="dialog-description">{dish.taste}</DialogDescription>
+      <div className="story-scene">
+        <motion.figure
+          className="story-host"
+          initial={reduce ? false : { y: 22, rotate: 3, opacity: 0 }}
+          animate={{ y: 0, rotate: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 175, damping: 19 }}
+        >
+          <motion.div
+            className="story-host-art"
+            initial={false}
+            animate={reduce ? { rotate: 0 } : { rotate: [0, -2, 1, 0] }}
+            transition={{ duration: reduce ? 0 : .85, delay: .13, ease: "easeInOut" }}
+          >
+            <Image
+              src={"/images/luca/" + dish.id + ".webp"}
+              alt={"نقاشی لوکا در حالی که " + dish.name + " را در دست دارد"}
+              fill
+              sizes="(max-width: 520px) 160px, 215px"
+              loading="eager"
+            />
+          </motion.div>
+          <figcaption>لوکا، میزبان میز ایتالیایی</figcaption>
+        </motion.figure>
+        <motion.div
+          className="story-speech"
+          initial={reduce ? false : { opacity: 0, x: 9, y: 7 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: .33, delay: .1, ease: "easeOut" }}
+        >
+          <p className="story-greeting">چاو! من لوکام.</p>
+          <p className="story-origin">{dish.history}</p>
+          <p>{storyNotes[dish.id]}</p>
+          <a className="story-source" href={dish.historySource} target="_blank" rel="noreferrer">
+            <BookOpen size={14} aria-hidden="true" /> منبع داستان
+          </a>
+        </motion.div>
+      </div>
+      <section className="story-suitable">
+        <h3><Leaf size={15} aria-hidden="true" /> مناسب چه سلیقه‌ای؟</h3>
+        <p>{dish.suitable}</p>
+      </section>
+    </>
+  );
+}

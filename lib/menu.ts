@@ -7,6 +7,11 @@ export const toppings = [
   { id: "zucchini", name: "کدوی گریل‌شده", description: "برش‌های کدوی سبز", price: 47000, image: "/images/zucchini.webp" },
   { id: "sun-dried-tomato", name: "گوجهٔ خشک", description: "ورقه‌های گوجهٔ آفتاب‌خشک", price: 51000, image: "/images/sun-dried-tomato.webp" },
   { id: "pine-nuts", name: "دانهٔ کاج", description: "دانه‌های برشته", price: 74000, image: "/images/pine-nuts.webp" },
+  { id: "mint", name: "نعناع تازه", description: "چند برگ معطر", price: 24000, image: "/images/toppings/mint.webp" },
+  { id: "lemon", name: "لیمو اضافه", description: "برش‌های تازهٔ لیمو", price: 28000, image: "/images/toppings/lemon.webp" },
+  { id: "dark-chocolate", name: "شکلات تلخ", description: "تراشه‌های شکلات", price: 45000, image: "/images/toppings/dark-chocolate.webp" },
+  { id: "pistachio", name: "خرده‌پسته", description: "پستهٔ ترد و خردشده", price: 59000, image: "/images/toppings/pistachio.webp" },
+  { id: "cream", name: "خامهٔ زده‌شده", description: "یک قاشق خامهٔ سبک", price: 42000, image: "/images/toppings/cream.webp" },
 ] as const;
 
 export type Topping = (typeof toppings)[number];
@@ -207,7 +212,7 @@ export const dishes = [
     image: "/images/tiramisu.webp",
     minutes: 6,
     calories: 420,
-    toppingIds: [],
+    toppingIds: ["dark-chocolate", "pistachio", "cream"],
   },
   {
     id: "panna-cotta",
@@ -223,7 +228,7 @@ export const dishes = [
     image: "/images/panna-cotta.webp",
     minutes: 6,
     calories: 325,
-    toppingIds: [],
+    toppingIds: ["pistachio", "dark-chocolate", "cream"],
   },
   {
     id: "cannoli",
@@ -239,7 +244,7 @@ export const dishes = [
     image: "/images/cannoli.webp",
     minutes: 7,
     calories: 360,
-    toppingIds: [],
+    toppingIds: ["pistachio", "dark-chocolate"],
   },
   {
     id: "affogato",
@@ -255,7 +260,7 @@ export const dishes = [
     image: "/images/affogato.webp",
     minutes: 5,
     calories: 190,
-    toppingIds: [],
+    toppingIds: ["dark-chocolate", "pistachio", "cream"],
   },
   {
     id: "gelato-pistachio",
@@ -271,7 +276,7 @@ export const dishes = [
     image: "/images/gelato-pistachio.webp",
     minutes: 5,
     calories: 255,
-    toppingIds: [],
+    toppingIds: ["pistachio", "dark-chocolate", "cream"],
   },
   {
     id: "espresso",
@@ -287,7 +292,7 @@ export const dishes = [
     image: "/images/espresso.webp",
     minutes: 3,
     calories: 5,
-    toppingIds: [],
+    toppingIds: ["cream", "dark-chocolate"],
   },
   {
     id: "cappuccino",
@@ -303,7 +308,7 @@ export const dishes = [
     image: "/images/cappuccino.webp",
     minutes: 5,
     calories: 105,
-    toppingIds: [],
+    toppingIds: ["dark-chocolate", "cream"],
   },
   {
     id: "limonata",
@@ -319,7 +324,7 @@ export const dishes = [
     image: "/images/limonata.webp",
     minutes: 4,
     calories: 115,
-    toppingIds: [],
+    toppingIds: ["lemon", "mint"],
   },
   {
     id: "chinotto",
@@ -335,7 +340,7 @@ export const dishes = [
     image: "/images/chinotto.webp",
     minutes: 4,
     calories: 125,
-    toppingIds: [],
+    toppingIds: ["lemon", "mint"],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;

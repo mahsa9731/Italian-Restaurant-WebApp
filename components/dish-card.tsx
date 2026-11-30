@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import { DishPhoto } from "@/components/dish-photo";
-import { BookOpen, ChevronDown, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { BookOpen, ChevronDown, Clock3, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import type { RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getCategory, getToppings, type Dish, type ToppingId } from "@/lib/menu";
@@ -15,6 +17,7 @@ type DishCardProps = {
   basePrice: number;
   featured: boolean;
   selectedIds: ToppingId[];
+  scrollArea: RefObject<HTMLDivElement | null>;
   onToggle: (id: ToppingId) => void;
   onClear: () => void;
   onCustomize: (opener: HTMLElement) => void;
@@ -23,11 +26,16 @@ type DishCardProps = {
   onAdd: (dishId: Dish["id"], toppings: ToppingId[]) => void;
 };
 
-export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onStory, onPreview, onAdd }: DishCardProps) {
+export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, onToggle, onClear, onCustomize, onStory, onPreview, onAdd }: DishCardProps) {
   const [showSummary, setShowSummary] = useState(false);
   const customizable = dish.toppingIds.length > 0;
   const toppingButtons = useRef<HTMLDivElement>(null);
   const heroPhoto = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ container: scrollArea, target: hero, offset: ["start end", "end start"] });
+  const photoOffset = useSpring(useTransform(scrollYProgress, [0, .5, 1], [13, 0, -13]),
+    { stiffness: 145, damping: 25 });
   const selected = getToppings(selectedIds);
   const toppingTotal = selected.reduce((sum, topping) => sum + topping.price, 0);
   const hasToppings = selected.length > 0;
@@ -62,7 +70,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
 
   return (
     <article className="dish-panel" data-customizable={customizable} id={"dish-" + dish.id} aria-labelledby={titleId} tabIndex={-1}>
-      <section className="dish-hero" aria-labelledby={titleId}>
+      <section className="dish-hero" aria-labelledby={titleId} ref={hero}>
         <div className="dish-info">
           <p className="dish-kicker">{getCategory(dish.category).label}</p>
           <h2 id={titleId}>{dish.name}</h2>
@@ -73,7 +81,9 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
           </div>
         </div>
         <div className="hero-photo" ref={heroPhoto}>
-          <DishPhoto dish={dish} selectedIds={selectedIds} featured={featured} />
+          <motion.div style={{ y: reduce ? 0 : photoOffset }}>
+            <DishPhoto dish={dish} selectedIds={selectedIds} featured={featured} />
+          </motion.div>
         </div>
       </section>
 
@@ -81,7 +91,13 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
         <dl>
           <div>
             <dt>زمان آماده‌سازی</dt>
-            <dd><bdi>{formatNumber(dish.minutes)}</bdi><span>دقیقه</span></dd>
+            <dd className="rail-duration">
+              <bdi>{formatNumber(dish.minutes)}</bdi><span>دقیقه</span>
+              <small className="rail-time-note">
+                <Clock3 size={13} aria-hidden="true" />
+                <span>زمان تقریبیه و با شلوغی رستوران و تعداد سفارش‌ها تغییر می‌کنه.</span>
+              </small>
+            </dd>
           </div>
           <div>
             <dt>انرژی تقریبی</dt>
@@ -124,7 +140,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
       {customizable && (
         <section className="toppings-section" aria-labelledby={toppingsId}>
           <div className="toppings-heading">
-            <h3 id={toppingsId}>تاپینگ‌های دلخواه</h3>
+            <h3 id={toppingsId}>افزودنی‌های دلخواه</h3>
             <span>اختیاری</span>
           </div>
           <ToppingChoices
@@ -138,7 +154,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
 
       <div className="dish-order">
         <div className="order-details">
-          <span className="order-label">{customizable ? "جمع با تاپینگ" : dish.category === "drinks" ? "قیمت نوشیدنی" : "قیمت این غذا"}</span>
+          <span className="order-label">{customizable ? "جمع با افزودنی‌ها" : "قیمت"}</span>
           <div className="order-total" aria-live="polite"><Price value={basePrice + toppingTotal} /></div>
         </div>
         <Button type="button" size="lg" className="order-button" onClick={() => onAdd(dish.id, selectedIds)}>
@@ -156,7 +172,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, onToggle, onC
                 onClick={() => setShowSummary((current) => !current)}
               >
                 <ChevronDown size={15} aria-hidden="true" />
-                {formatNumber(selected.length)} تاپینگ انتخاب شده
+                {formatNumber(selected.length)} افزودنی انتخاب شده
               </button>
               <button className="clear-toppings" type="button" onClick={clearSelection}>پاک کردن</button>
             </div>

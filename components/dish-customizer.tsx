@@ -34,13 +34,13 @@ export function DishCustomizer({
   return (
     <>
       <DialogTitle className="dialog-heading">شخصی‌سازی {dish.name}</DialogTitle>
-      <DialogDescription className="dialog-description">تاپینگ‌ها رو انتخاب کن و نتیجه رو روی تصویر ببین.</DialogDescription>
+      <DialogDescription className="dialog-description">افزودنی‌ها رو انتخاب کن و نتیجه رو روی تصویر ببین.</DialogDescription>
 
       <div className="customize-workspace">
         <figure className="customize-preview">
           <DishPhoto dish={dish} selectedIds={selectedIds} />
           <figcaption className="customize-preview-caption">
-            <span><bdi>{formatNumber(selectedIds.length)}</bdi> تاپینگ انتخاب شده</span>
+            <span><bdi>{formatNumber(selectedIds.length)}</bdi> افزودنی انتخاب شده</span>
             <button className="customize-clear" type="button" disabled={!selectedIds.length} onClick={clearChoices}>
               <RotateCcw size={14} aria-hidden="true" />
               پاک کردن
@@ -58,7 +58,7 @@ export function DishCustomizer({
               <dd><Price value={basePrice} /></dd>
             </div>
             <div>
-              <dt>تاپینگ‌ها</dt>
+              <dt>افزودنی‌ها</dt>
               <dd><Price value={toppingCost} /></dd>
             </div>
           </dl>

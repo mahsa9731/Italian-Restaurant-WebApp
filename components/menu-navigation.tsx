@@ -70,10 +70,16 @@ export function MenuShortcuts({
   onCart,
   canCustomize,
   storyLabel,
-  onDishAction,
-}: NavigationActions & { canCustomize: boolean; storyLabel: string; onDishAction: (opener: HTMLElement) => void }) {
+  onStory,
+  onCustomize,
+}: NavigationActions & {
+  canCustomize: boolean;
+  storyLabel: string;
+  onStory: (opener: HTMLElement) => void;
+  onCustomize: (opener: HTMLElement) => void;
+}) {
   return (
-    <nav className="menu-shortcuts" aria-label="میان‌برهای منو">
+    <nav className="menu-shortcuts" data-customizable={canCustomize} aria-label="میان‌برهای منو">
       <a href="#italy" className="shortcut">
         <Compass size={20} aria-hidden="true" />
         <span>ایتالیا رو بگرد</span>
@@ -82,10 +88,16 @@ export function MenuShortcuts({
         <MapPin size={20} aria-hidden="true" />
         <span>رستوران‌ها</span>
       </button>
-      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onDishAction(event.currentTarget)}>
-        {canCustomize ? <SlidersHorizontal size={20} aria-hidden="true" /> : <BookOpen size={20} aria-hidden="true" />}
-        <span>{canCustomize ? "شخصی‌سازی" : storyLabel}</span>
+      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onStory(event.currentTarget)}>
+        <BookOpen size={20} aria-hidden="true" />
+        <span>{storyLabel}</span>
       </button>
+      {canCustomize && (
+        <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onCustomize(event.currentTarget)}>
+          <SlidersHorizontal size={20} aria-hidden="true" />
+          <span>شخصی‌سازی</span>
+        </button>
+      )}
       <button
         type="button"
         className="shortcut"

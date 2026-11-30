@@ -13,8 +13,8 @@ import { DishPhoto } from "@/components/dish-photo";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { DishCard } from "@/components/dish-card";
-import { DishStory } from "@/components/dish-story";
 import { ItalyExplorer } from "@/components/italy-explorer";
+import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -34,6 +34,14 @@ type MenuFeedback =
   | { kind: "added"; dishId: Dish["id"]; lineKey: string }
   | { kind: "saved"; dishId: Dish["id"] };
 
+const storyLabels = {
+  pasta: "داستان پاستا",
+  pizza: "داستان پیتزا",
+  antipasti: "داستان پیش‌غذا",
+  dessert: "داستان دسر",
+  drinks: "داستان نوشیدنی",
+} satisfies Record<CategoryId, string>;
+
 export function Menu() {
   const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
   const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
@@ -50,6 +58,7 @@ export function Menu() {
   const searchTarget = useRef<Dish["id"] | null>(null);
   const pendingAnchor = useRef<string | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
+  const categoryDirection = useRef(1);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ container: scrollArea });
   const scrollProgress = useSpring(scrollYProgress, { stiffness: 230, damping: 35 });
@@ -79,7 +88,7 @@ export function Menu() {
     ? cart.find((line) => cartLineKey(line) === feedback.lineKey)?.quantity ?? 0
     : 0;
   const feedbackText = feedback?.kind === "saved"
-    ? "تاپینگ‌های " + getDish(feedback.dishId).name + " ذخیره شد"
+    ? "افزودنی‌های " + getDish(feedback.dishId).name + " ذخیره شد"
     : feedback?.kind === "added" && addedQuantity > 0
       ? getDish(feedback.dishId).name + " به سبد اضافه شد · " + formatNumber(addedQuantity) + " عدد از این سفارش"
       : "";
@@ -139,6 +148,8 @@ export function Menu() {
 
   function selectCategory(id: CategoryId) {
     if (id === categoryId) return;
+    categoryDirection.current = categories.findIndex((category) => category.id === id) >
+      categories.findIndex((category) => category.id === categoryId) ? -1 : 1;
     window.clearTimeout(previewTimer.current);
     setPreviewDishId(null);
     setCategoryId(id);
@@ -183,11 +194,12 @@ export function Menu() {
     });
   }
 
-  function openVisibleDish(opener: HTMLElement) {
-    const viewportGuide = window.innerHeight * 0.4;
-    let closest = dishIds[0];
+  function visibleDish(ids: readonly Dish["id"][]) {
+    const viewport = scrollArea.current?.getBoundingClientRect();
+    const viewportGuide = viewport ? viewport.top + viewport.height * .4 : window.innerHeight * .4;
+    let closest = ids[0];
     let distance = Infinity;
-    for (const dishId of dishIds) {
+    for (const dishId of ids) {
       const rect = document.getElementById("dish-" + dishId)?.getBoundingClientRect();
       if (!rect) continue;
       const gap = Math.max(rect.top - viewportGuide, viewportGuide - rect.bottom, 0);
@@ -196,12 +208,7 @@ export function Menu() {
         distance = gap;
       }
     }
-    if (!closest) return;
-    if (getDish(closest).toppingIds.length > 0) {
-      openCustomizer(opener, closest);
-    } else {
-      openDialog(opener, { kind: "story", dishId: closest });
-    }
+    return closest;
   }
 
   function saveCustomization() {
@@ -278,25 +285,26 @@ export function Menu() {
               <motion.div
                 key={categoryId}
                 className="menu-cards"
-                initial={reduceMotion ? false : { opacity: .72, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: .32, ease: "easeOut" }}
+                initial={reduceMotion ? false : { opacity: .68, x: categoryDirection.current * 23, y: 8 }}
+                animate={{ opacity: 1, x: 0, y: 0 }}
+                transition={{ type: "spring", stiffness: 180, damping: 26 }}
               >
                 {activeMenu.map(({ dishId, price }, index) => {
                   const key = restaurantId + "/" + dishId;
                   return (
                     <motion.div
                       key={key}
-                      initial={reduceMotion || index === 0 ? false : { opacity: .86, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ root: scrollArea, once: true, amount: .1 }}
-                      transition={{ type: "spring", stiffness: 185, damping: 24 }}
+                      initial={reduceMotion || index === 0 ? false : { opacity: .78, y: 26, scale: .99 }}
+                      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                      viewport={{ root: scrollArea, once: true, amount: .07 }}
+                      transition={{ type: "spring", stiffness: 165, damping: 24 }}
                     >
                       <DishCard
                         dish={getDish(dishId)}
                         basePrice={price}
                         featured={index === 0}
                         selectedIds={selections[key] ?? []}
+                        scrollArea={scrollArea}
                         onToggle={(id) => toggleTopping(key, id)}
                         onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
                         onCustomize={(opener) => openCustomizer(opener, dishId)}
@@ -322,8 +330,15 @@ export function Menu() {
             onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
             canCustomize={canCustomize}
-            storyLabel={categoryId === "drinks" ? "داستان نوشیدنی" : "داستان غذا"}
-            onDishAction={openVisibleDish}
+            storyLabel={storyLabels[categoryId]}
+            onStory={(opener) => {
+              const dishId = visibleDish(dishIds);
+              if (dishId) openDialog(opener, { kind: "story", dishId });
+            }}
+            onCustomize={(opener) => {
+              const dishId = visibleDish(dishIds.filter((id) => getDish(id).toppingIds.length > 0));
+              if (dishId) openCustomizer(opener, dishId);
+            }}
           />
         </div>
 
@@ -340,7 +355,8 @@ export function Menu() {
         <div role="status" className={feedbackText ? "cart-feedback" : "sr-only"}>{feedbackText}</div>
 
         <DialogContent
-          className={customization ? "menu-dialog menu-theme customize-dialog" : "menu-dialog menu-theme"}
+          className={customization ? "menu-dialog menu-theme customize-dialog"
+            : storyDish ? "menu-dialog menu-theme story-dialog" : "menu-dialog menu-theme"}
           data-category={customizedDish?.category ?? storyDish?.category ?? categoryId}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -358,13 +374,7 @@ export function Menu() {
         >
           {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
 
-          {storyDish && (
-            <>
-              <DialogTitle className="dialog-heading">{storyDish.name}</DialogTitle>
-              <DialogDescription className="dialog-description">{storyDish.taste}</DialogDescription>
-              <div className="story-dialog-content"><DishStory dish={storyDish} /></div>
-            </>
-          )}
+          {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
 
           {dialog?.kind === "restaurants" && (
             <>
