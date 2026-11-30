@@ -149,6 +149,19 @@
   scroll-padding-block: .65rem;
   background: radial-gradient(ellipse at 52% 15%, var(--landscape-center) 42%, var(--landscape-edge) 100%);
 }
+.menu-scroll-progress {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 12;
+  height: 3px;
+  margin-block-end: -3px;
+  background: var(--explore-accent);
+  transform-origin: right center;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-scroll { scroll-behavior: smooth; }
+}
 .category-backdrop {
   position: sticky;
   inset-block-start: 0;
@@ -332,6 +345,8 @@
 }
 .italy-categories { display: flex; flex-wrap: wrap; gap: .4rem; }
 .italy-category {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -345,11 +360,19 @@
   font-weight: 500;
 }
 .italy-category[aria-pressed="true"] {
-  border-color: var(--explore-accent);
-  background: var(--explore-active);
   color: var(--explore-accent);
+  font-weight: 700;
 }
-.italy-category[aria-pressed="true"] { font-weight: 700; }
+.italy-category-active {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border: 1px solid var(--explore-accent);
+  border-radius: inherit;
+  background: var(--explore-active);
+  pointer-events: none;
+}
+.italy-category-label { display: inline-flex; align-items: center; gap: .36rem; }
 .italy-category svg { flex: none; }
 
 .menu-controls {
@@ -922,6 +945,26 @@
   border-block-start: 1px solid var(--theme-border);
   color: var(--rail-ink);
 }
+.cart-checkout {
+  width: 100%;
+  min-height: 2.8rem;
+  margin-block-start: .55rem;
+  background: var(--theme-action);
+  color: white;
+}
+.cart-checkout:hover { background: var(--rail-ink); }
+.checkout-notice {
+  display: grid;
+  gap: .25rem;
+  margin-block-start: .65rem;
+  padding: .65rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .7rem;
+  background: var(--explore-active);
+  color: var(--rail-ink);
+  font-size: .88rem;
+}
+.checkout-notice bdi { overflow-wrap: anywhere; }
 .cart-total > div { display: grid; gap: .07rem; }
 .cart-summary-count { color: var(--muted-foreground); font-size: .83rem; }
 

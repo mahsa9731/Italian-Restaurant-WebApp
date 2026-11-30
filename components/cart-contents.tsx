@@ -1,4 +1,4 @@
-import { CookingPot, Minus, Plus } from "lucide-react";
+import { CookingPot, CreditCard, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -9,10 +9,16 @@ export function CartContents({
   items,
   count,
   onQuantityChange,
+  onCheckout,
+  checkoutBusy,
+  checkoutNotice,
 }: {
   items: readonly CartLine[];
   count: number;
   onQuantityChange: (key: string, delta: number) => void;
+  onCheckout: () => void;
+  checkoutBusy: boolean;
+  checkoutNotice: { text: string; orderId?: string } | null;
 }) {
   const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
 
@@ -82,8 +88,18 @@ export function CartContents({
             </div>
             <Price value={total} />
           </div>
+          <Button className="cart-checkout" type="button" disabled={checkoutBusy} onClick={onCheckout}>
+            <CreditCard size={19} aria-hidden="true" />
+            {checkoutBusy ? "داریم سفارشت رو ثبت می‌کنیم…" : "نهایی کردن و پرداخت"}
+          </Button>
         </>
       )}
+      <div role="status" className={checkoutNotice ? "checkout-notice" : "sr-only"}>
+        {checkoutNotice?.text}
+        {checkoutNotice?.orderId && (
+          <span>شناسهٔ سفارش <bdi dir="ltr">{checkoutNotice.orderId}</bdi></span>
+        )}
+      </div>
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { MapPin, Utensils } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 
 import { CartContents } from "@/components/cart-contents";
 import { CategoryBackdrop } from "@/components/category-backdrop";
@@ -17,11 +18,12 @@ import { ItalyExplorer } from "@/components/italy-explorer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurants, restoreCart, toppings,
-  type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
+  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurants, toppings,
+  type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
+import { editCart, useCart } from "@/lib/cart-storage";
+import { useCheckout } from "@/lib/use-checkout";
 
-const STORAGE_KEY = "miz-italiai-cart-v1";
 type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
   | { kind: "cart" | "restaurants" | "search" }
@@ -38,8 +40,8 @@ export function Menu() {
   const [preference, setPreference] = useState<DishPreference | "all">("all");
   const [sort, setSort] = useState<MenuSort>("menu");
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [restored, setRestored] = useState(false);
+  const cart = useCart();
+  const checkout = useCheckout(cart);
   const [feedback, setFeedback] = useState<MenuFeedback | null>(null);
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
@@ -47,6 +49,10 @@ export function Menu() {
   const dialogOpener = useRef<HTMLElement | null>(null);
   const searchTarget = useRef<Dish["id"] | null>(null);
   const pendingAnchor = useRef<string | null>(null);
+  const scrollArea = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ container: scrollArea });
+  const scrollProgress = useSpring(scrollYProgress, { stiffness: 230, damping: 35 });
 
   const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
   const category = getCategory(categoryId);
@@ -79,22 +85,8 @@ export function Menu() {
       : "";
 
   useEffect(() => {
-    try {
-      setCart(restoreCart(window.localStorage.getItem(STORAGE_KEY)));
-    } catch {
-      // The current session remains usable when browser storage is disabled.
-    }
-    setRestored(true);
-  }, []);
-
-  useEffect(() => {
-    if (!restored) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
-    } catch {
-      // The current session remains usable when browser storage is disabled.
-    }
-  }, [cart, restored]);
+    if (checkout.returnFromPayment) setDialog({ kind: "cart" });
+  }, [checkout.returnFromPayment]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -140,10 +132,10 @@ export function Menu() {
     if (!pendingAnchor.current) return;
     const target = document.getElementById(pendingAnchor.current);
     if (target) {
-      target.scrollIntoView({ block: "start" });
+      target.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
       pendingAnchor.current = null;
     }
-  }, [categoryId, preference]);
+  }, [categoryId, preference, reduceMotion]);
 
   function selectCategory(id: CategoryId) {
     if (id === categoryId) return;
@@ -228,11 +220,11 @@ export function Menu() {
     });
   }
 
-  function addToCart(dishId: Dish["id"], selectedIds: ToppingId[]) {
+  async function addToCart(dishId: Dish["id"], selectedIds: ToppingId[]) {
     const toppingIds = toppings.filter(({ id }) => selectedIds.includes(id)).map(({ id }) => id);
     const line = { restaurantId, dishId, toppingIds };
     const key = cartLineKey(line);
-    setCart((current) => {
+    await editCart((current) => {
       if (!current.some((item) => cartLineKey(item) === key)) {
         return [...current, { ...line, quantity: 1 }];
       }
@@ -242,7 +234,7 @@ export function Menu() {
   }
 
   function updateQuantity(key: string, delta: number) {
-    setCart((current) => current.flatMap((item) => {
+    void editCart((current) => current.flatMap((item) => {
       if (cartLineKey(item) !== key) return [item];
       const quantity = item.quantity + delta;
       return quantity > 0 ? [{ ...item, quantity }] : [];
@@ -260,7 +252,9 @@ export function Menu() {
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
           />
 
-          <div className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
+          <div ref={scrollArea} className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
+            <motion.div className="menu-scroll-progress" aria-hidden="true"
+              style={{ scaleX: reduceMotion ? scrollYProgress : scrollProgress }} />
             <CategoryBackdrop key={category.id} category={category} />
             <main id="menu" className="frame main" tabIndex={-1}>
               <div className="menu-heading">
@@ -281,26 +275,39 @@ export function Menu() {
                 onSort={setSort}
                 onReset={() => { setPreference("all"); setSort("menu"); }}
               />
-              <div className="menu-cards">
+              <motion.div
+                key={categoryId}
+                className="menu-cards"
+                initial={reduceMotion ? false : { opacity: .72, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: .32, ease: "easeOut" }}
+              >
                 {activeMenu.map(({ dishId, price }, index) => {
                   const key = restaurantId + "/" + dishId;
                   return (
-                    <DishCard
+                    <motion.div
                       key={key}
-                      dish={getDish(dishId)}
-                      basePrice={price}
-                      featured={index === 0}
-                      selectedIds={selections[key] ?? []}
-                      onToggle={(id) => toggleTopping(key, id)}
-                      onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
-                      onCustomize={(opener) => openCustomizer(opener, dishId)}
-                      onStory={(opener) => openDialog(opener, { kind: "story", dishId })}
-                      onPreview={() => showInlinePreview(dishId)}
-                      onAdd={addToCart}
-                    />
+                      initial={reduceMotion || index === 0 ? false : { opacity: .86, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ root: scrollArea, once: true, amount: .1 }}
+                      transition={{ type: "spring", stiffness: 185, damping: 24 }}
+                    >
+                      <DishCard
+                        dish={getDish(dishId)}
+                        basePrice={price}
+                        featured={index === 0}
+                        selectedIds={selections[key] ?? []}
+                        onToggle={(id) => toggleTopping(key, id)}
+                        onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
+                        onCustomize={(opener) => openCustomizer(opener, dishId)}
+                        onStory={(opener) => openDialog(opener, { kind: "story", dishId })}
+                        onPreview={() => showInlinePreview(dishId)}
+                        onAdd={addToCart}
+                      />
+                    </motion.div>
                   );
                 })}
-              </div>
+              </motion.div>
             </main>
 
             <footer className="site-footer frame">
@@ -343,7 +350,7 @@ export function Menu() {
               window.history.pushState(window.history.state, "", "#" + hash);
               const card = document.getElementById(hash);
               card?.focus({ preventScroll: true });
-              card?.scrollIntoView({ block: "start" });
+              card?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
             } else {
               dialogOpener.current?.focus({ preventScroll: true });
             }
@@ -400,7 +407,14 @@ export function Menu() {
           )}
 
           {dialog?.kind === "cart" && (
-            <CartContents items={cart} count={cartCount} onQuantityChange={updateQuantity} />
+            <CartContents
+              items={cart}
+              count={cartCount}
+              onQuantityChange={updateQuantity}
+              onCheckout={checkout.finish}
+              checkoutBusy={checkout.busy}
+              checkoutNotice={checkout.notice}
+            />
           )}
         </DialogContent>
       </Dialog>
