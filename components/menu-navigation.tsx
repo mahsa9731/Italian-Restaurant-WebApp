@@ -1,4 +1,4 @@
-import { ChevronDown, CookingPot, MapPin, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
+import { CookingPot, MapPin, Search, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
@@ -18,12 +18,14 @@ type NavigationActions = {
 };
 
 export function MenuHeader({
-  restaurant,
   dishes,
   cartCount,
-  onRestaurants,
+  onSearch,
   onCart,
-}: NavigationActions & { restaurant: string; dishes: readonly Dish["id"][] }) {
+}: Pick<NavigationActions, "cartCount" | "onCart"> & {
+  dishes: readonly Dish["id"][];
+  onSearch: (opener: HTMLElement) => void;
+}) {
   return (
     <header className="site-header">
       <div className="frame header-content">
@@ -36,14 +38,13 @@ export function MenuHeader({
           <Button
             type="button"
             variant="outline"
-            className="restaurant-trigger"
+            className="search-trigger"
             aria-haspopup="dialog"
-            aria-label={"انتخاب رستوران، " + restaurant}
-            onClick={(event) => onRestaurants(event.currentTarget)}
+            aria-label="جست‌وجوی منو"
+            onClick={(event) => onSearch(event.currentTarget)}
           >
-            <MapPin size={17} aria-hidden="true" />
-            <span>{restaurant}</span>
-            <ChevronDown size={14} aria-hidden="true" />
+            <Search size={19} aria-hidden="true" />
+            <span className="search-trigger-label">جست‌وجوی پاستا</span>
           </Button>
           <Button
             type="button"

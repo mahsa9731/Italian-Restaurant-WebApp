@@ -3,6 +3,10 @@ export const toppings = [
   { id: "mushroom", name: "قارچ", description: "تفت‌داده‌شده", price: 39000, image: "/images/mushroom.webp" },
   { id: "basil-tomato", name: "گوجه و ریحان", description: "گوجه گیلاسی برشته", price: 32000, image: "/images/basil-tomato.webp" },
   { id: "olives", name: "زیتون سیاه", description: "حلقه‌شده", price: 29000, image: "/images/olives.webp" },
+  { id: "mozzarella", name: "موزارلا", description: "تکه‌های پنیر تازه", price: 49000, image: "/images/mozzarella.webp" },
+  { id: "zucchini", name: "کدوی گریل‌شده", description: "برش‌های کدوی سبز", price: 35000, image: "/images/zucchini.webp" },
+  { id: "sun-dried-tomato", name: "گوجهٔ خشک", description: "ورقه‌های گوجهٔ آفتاب‌خشک", price: 38000, image: "/images/sun-dried-tomato.webp" },
+  { id: "pine-nuts", name: "دانهٔ کاج", description: "دانه‌های برشته", price: 55000, image: "/images/pine-nuts.webp" },
 ] as const;
 
 export type Topping = (typeof toppings)[number];
@@ -17,7 +21,7 @@ export const dishes = [
     image: "/images/alfredo.webp",
     minutes: 20,
     calories: 620,
-    toppingIds: ["parmesan", "mushroom", "olives", "basil-tomato"],
+    toppingIds: ["parmesan", "mushroom", "olives", "basil-tomato", "mozzarella", "zucchini", "sun-dried-tomato", "pine-nuts"],
   },
   {
     id: "pesto",
@@ -27,7 +31,7 @@ export const dishes = [
     image: "/images/pesto.webp",
     minutes: 16,
     calories: 540,
-    toppingIds: ["parmesan", "basil-tomato", "mushroom", "olives"],
+    toppingIds: ["parmesan", "basil-tomato", "mushroom", "olives", "mozzarella", "zucchini", "sun-dried-tomato", "pine-nuts"],
   },
   {
     id: "pomodoro",
@@ -37,7 +41,27 @@ export const dishes = [
     image: "/images/pomodoro.webp",
     minutes: 18,
     calories: 485,
-    toppingIds: ["basil-tomato", "parmesan", "olives", "mushroom"],
+    toppingIds: ["basil-tomato", "parmesan", "olives", "mushroom", "mozzarella", "zucchini", "sun-dried-tomato", "pine-nuts"],
+  },
+  {
+    id: "arrabbiata",
+    name: "پنه آرابیاتا",
+    shape: "پنه",
+    description: "پنه با سس گوجه، سیر و فلفل قرمز، با کمی جعفری تازه.",
+    image: "/images/arrabbiata.webp",
+    minutes: 17,
+    calories: 510,
+    toppingIds: ["mozzarella", "basil-tomato", "olives", "sun-dried-tomato", "parmesan", "mushroom", "zucchini", "pine-nuts"],
+  },
+  {
+    id: "tagliatelle",
+    name: "تالیاتله قارچ",
+    shape: "تالیاتله",
+    description: "تالیاتله با قارچ پورچینی، سس کره و آویشن.",
+    image: "/images/tagliatelle.webp",
+    minutes: 22,
+    calories: 590,
+    toppingIds: ["mushroom", "parmesan", "pine-nuts", "mozzarella", "zucchini", "olives", "sun-dried-tomato", "basil-tomato"],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;
@@ -59,9 +83,9 @@ type Restaurant = {
 };
 
 export const restaurants = [
-  { id: "roma", name: "روما", menu: [{ dishId: "alfredo", price: 345000 }, { dishId: "pesto", price: 325000 }, { dishId: "pomodoro", price: 295000 }] },
-  { id: "firenze", name: "فیرنزه", menu: [{ dishId: "pesto", price: 339000 }, { dishId: "alfredo", price: 359000 }, { dishId: "pomodoro", price: 305000 }] },
-  { id: "napoli", name: "ناپولی", menu: [{ dishId: "pomodoro", price: 309000 }, { dishId: "pesto", price: 329000 }, { dishId: "alfredo", price: 349000 }] },
+  { id: "roma", name: "روما", menu: [{ dishId: "alfredo", price: 345000 }, { dishId: "pesto", price: 325000 }, { dishId: "pomodoro", price: 295000 }, { dishId: "arrabbiata", price: 315000 }, { dishId: "tagliatelle", price: 365000 }] },
+  { id: "firenze", name: "فیرنزه", menu: [{ dishId: "pesto", price: 339000 }, { dishId: "alfredo", price: 359000 }, { dishId: "pomodoro", price: 305000 }, { dishId: "tagliatelle", price: 379000 }, { dishId: "arrabbiata", price: 325000 }] },
+  { id: "napoli", name: "ناپولی", menu: [{ dishId: "pomodoro", price: 309000 }, { dishId: "pesto", price: 329000 }, { dishId: "alfredo", price: 349000 }, { dishId: "arrabbiata", price: 329000 }, { dishId: "tagliatelle", price: 369000 }] },
 ] as const satisfies readonly Restaurant[];
 
 export function getDish(id: Dish["id"]) {

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { CookingPot, Minus, Plus, ShoppingBag, Utensils } from "lucide-react";
 
+import { DishPhoto } from "@/components/dish-photo";
+import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { PastaCard } from "@/components/pasta-card";
 import { Price } from "@/components/price";
@@ -18,7 +20,7 @@ import {
 const STORAGE_KEY = "miz-italiai-cart-v1";
 type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
-  | { kind: "cart" | "restaurants" }
+  | { kind: "cart" | "restaurants" | "search" }
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] };
 
 export function Menu() {
@@ -28,7 +30,10 @@ export function Menu() {
   const [restored, setRestored] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
+  const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
+  const previewTimer = useRef<number | undefined>(undefined);
   const dialogOpener = useRef<HTMLElement | null>(null);
+  const searchTarget = useRef<Dish["id"] | null>(null);
 
   const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
   const dishIds = restaurant.menu.map(({ dishId }) => dishId);
@@ -65,9 +70,24 @@ export function Menu() {
     return () => window.clearTimeout(timer);
   }, [feedback, cartCount]);
 
+  useEffect(() => () => window.clearTimeout(previewTimer.current), []);
+
   function openDialog(opener: HTMLElement, nextDialog: MenuDialog) {
     dialogOpener.current = opener;
+    window.clearTimeout(previewTimer.current);
+    setPreviewDishId(null);
     setDialog(nextDialog);
+  }
+
+  function showInlinePreview(dishId: Dish["id"]) {
+    window.clearTimeout(previewTimer.current);
+    setPreviewDishId(dishId);
+    previewTimer.current = window.setTimeout(() => setPreviewDishId(null), 2000);
+  }
+
+  function selectSearchResult(dishId: Dish["id"]) {
+    searchTarget.current = dishId;
+    setDialog(null);
   }
 
   function selectRestaurant(id: RestaurantId) {
@@ -144,10 +164,9 @@ export function Menu() {
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         <div className="menu-layout">
           <MenuHeader
-            restaurant={restaurant.name}
             dishes={dishIds}
             cartCount={cartCount}
-            onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
+            onSearch={(opener) => openDialog(opener, { kind: "search" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
           />
 
@@ -176,6 +195,7 @@ export function Menu() {
                       onToggle={(id) => toggleTopping(key, id)}
                       onClear={() => setSelections((current) => ({ ...current, [key]: [] }))}
                       onCustomize={(opener) => openCustomizer(opener, dishId)}
+                      onPreview={() => showInlinePreview(dishId)}
                       onAdd={addToCart}
                     />
                   );
@@ -198,15 +218,36 @@ export function Menu() {
           />
         </div>
 
+        {previewDishId && (
+          <div className="inline-plate-preview" key={previewDishId}>
+            <DishPhoto
+              dish={getDish(previewDishId)}
+              selectedIds={selections[restaurantId + "/" + previewDishId] ?? []}
+              decorative
+            />
+          </div>
+        )}
+
         <div role="status" className={feedback ? "cart-feedback" : "sr-only"}>{feedback}</div>
 
         <DialogContent
           className={customization ? "menu-dialog customize-dialog" : "menu-dialog"}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            dialogOpener.current?.focus({ preventScroll: true });
+            if (searchTarget.current) {
+              const hash = "dish-" + searchTarget.current;
+              searchTarget.current = null;
+              window.history.pushState(window.history.state, "", "#" + hash);
+              const card = document.getElementById(hash);
+              card?.focus({ preventScroll: true });
+              card?.scrollIntoView({ block: "start" });
+            } else {
+              dialogOpener.current?.focus({ preventScroll: true });
+            }
           }}
         >
+          {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
+
           {dialog?.kind === "restaurants" && (
             <>
               <DialogTitle className="dialog-heading">انتخاب رستوران</DialogTitle>
@@ -232,17 +273,22 @@ export function Menu() {
             <>
               <DialogTitle className="dialog-heading">شخصی‌سازی {customizedDish.name}</DialogTitle>
               <DialogDescription className="dialog-description">تاپینگ‌های دلخواهت رو انتخاب کن.</DialogDescription>
-              <ToppingChoices
-                toppingIds={customizedDish.toppingIds}
-                selectedIds={customization.selectedIds}
-                onToggle={(id) => setDialog((current) => {
-                  if (current?.kind !== "customize") return current;
-                  const selectedIds = current.selectedIds.includes(id)
-                    ? current.selectedIds.filter((item) => item !== id)
-                    : [...current.selectedIds, id];
-                  return { ...current, selectedIds };
-                })}
-              />
+              <div className="customize-workspace">
+                <div className="customize-preview">
+                  <DishPhoto dish={customizedDish} selectedIds={customization.selectedIds} />
+                </div>
+                <ToppingChoices
+                  toppingIds={customizedDish.toppingIds}
+                  selectedIds={customization.selectedIds}
+                  onToggle={(id) => setDialog((current) => {
+                    if (current?.kind !== "customize") return current;
+                    const selectedIds = current.selectedIds.includes(id)
+                      ? current.selectedIds.filter((item) => item !== id)
+                      : [...current.selectedIds, id];
+                    return { ...current, selectedIds };
+                  })}
+                />
+              </div>
               <div className="customize-actions">
                 <div className="order-details" aria-live="polite">
                   <span className="order-label">جمع این پاستا</span>

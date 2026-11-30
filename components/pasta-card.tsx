@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
+import { DishPhoto } from "@/components/dish-photo";
 import { ChevronDown, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getToppings, type Dish, type ToppingId } from "@/lib/menu";
-import { cn } from "@/lib/utils";
 import { Price } from "./price";
 import { ToppingChoices } from "./topping-choices";
 
@@ -18,18 +17,30 @@ type PastaCardProps = {
   onToggle: (id: ToppingId) => void;
   onClear: () => void;
   onCustomize: (opener: HTMLElement) => void;
+  onPreview: () => void;
   onAdd: (dishId: Dish["id"], toppings: ToppingId[]) => void;
 };
 
-export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onAdd }: PastaCardProps) {
+export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, onClear, onCustomize, onPreview, onAdd }: PastaCardProps) {
   const [showSummary, setShowSummary] = useState(false);
   const toppingButtons = useRef<HTMLDivElement>(null);
+  const heroPhoto = useRef<HTMLDivElement>(null);
   const selected = getToppings(selectedIds);
   const toppingTotal = selected.reduce((sum, topping) => sum + topping.price, 0);
   const hasToppings = selected.length > 0;
   const titleId = dish.id + "-title";
   const toppingsId = dish.id + "-toppings";
   const summaryId = dish.id + "-summary";
+
+  function toggleFromCard(id: ToppingId) {
+    onToggle(id);
+    const image = heroPhoto.current?.getBoundingClientRect();
+    const menu = heroPhoto.current?.closest(".menu-scroll")?.getBoundingClientRect();
+    if (!image || !menu) return;
+    const imageCenter = (image.top + image.bottom) / 2;
+    if (imageCenter >= menu.top + 24 && imageCenter <= menu.bottom - 24) return;
+    onPreview();
+  }
 
   function closeSummary() {
     setShowSummary(false);
@@ -42,7 +53,7 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
   }
 
   function removeFromSummary(id: ToppingId) {
-    onToggle(id);
+    toggleFromCard(id);
     if (selected.length === 1) closeSummary();
   }
 
@@ -58,14 +69,8 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
             <span>قیمت پایه</span>
           </div>
         </div>
-        <div className={cn("hero-photo", dish.id === "alfredo" && "hero-photo-wide")}>
-          <Image
-            src={dish.id === "alfredo" ? "/images/alfredo-hero.webp" : dish.image}
-            alt={"ظرف " + dish.name}
-            fill
-            preload={featured}
-            sizes="(max-width: 600px) 74vw, (max-width: 1100px) 51vw, 520px"
-          />
+        <div className="hero-photo" ref={heroPhoto}>
+          <DishPhoto dish={dish} selectedIds={selectedIds} featured={featured} />
         </div>
       </section>
 
@@ -104,7 +109,7 @@ export function PastaCard({ dish, basePrice, featured, selectedIds, onToggle, on
         <ToppingChoices
           toppingIds={dish.toppingIds}
           selectedIds={selectedIds}
-          onToggle={onToggle}
+          onToggle={toggleFromCard}
           gridRef={toppingButtons}
         />
       </section>
