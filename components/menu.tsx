@@ -277,7 +277,7 @@ export function Menu() {
                 preference={preference}
                 sort={sort}
                 count={activeMenu.length}
-                countLabel={categoryId === "drinks" ? "نوشیدنی" : "غذا"}
+                countLabel={categoryId === "drinks" ? "نوشیدنی" : categoryId === "pizza" ? "پیتزا" : "غذا"}
                 onPreference={setPreference}
                 onSort={setSort}
                 onReset={() => { setPreference("all"); setSort("menu"); }}

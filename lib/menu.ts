@@ -1,4 +1,5 @@
 import { italianDrinks } from "./italian-drinks";
+import { italianPizzas } from "./italian-pizzas";
 
 export const toppings = [
   { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 61000, image: "/images/parmesan.webp" },
@@ -36,6 +37,7 @@ export function getCategory(id: CategoryId) {
 export const dishPreferences = [
   { id: "spicy", label: "تند" },
   { id: "herbal", label: "سبزی و ریحان" },
+  { id: "grilled-vegetables", label: "سبزیجات گریل‌شده" },
   { id: "lower-energy", label: "کم‌انرژی‌تر" },
   { id: "no-cheese", label: "بدون پنیر در دستور پایه" },
   { id: "coffee", label: "قهوه‌ای" },
@@ -170,6 +172,7 @@ export const dishes = [
     calories: 480,
     toppingIds: ["olives", "basil-tomato", "zucchini", "sun-dried-tomato", "mushroom"],
   },
+  ...italianPizzas,
   {
     id: "caprese",
     preferences: ["herbal"],
@@ -369,6 +372,7 @@ export type Dish = (typeof dishes)[number];
 const traditionalDishes = [
   { dishId: "margherita", price: 535000 },
   { dishId: "marinara", price: 455000 },
+  ...italianPizzas.map(({ id: dishId, price }) => ({ dishId, price })),
   { dishId: "caprese", price: 270000 },
   { dishId: "bruschetta", price: 240000 },
   { dishId: "tiramisu", price: 310000 },

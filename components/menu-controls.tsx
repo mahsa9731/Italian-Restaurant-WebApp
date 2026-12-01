@@ -19,7 +19,7 @@ export function MenuControls({
   preference: DishPreference | "all";
   sort: MenuSort;
   count: number;
-  countLabel: "غذا" | "نوشیدنی";
+  countLabel: "غذا" | "نوشیدنی" | "پیتزا";
   onPreference: (value: DishPreference | "all") => void;
   onSort: (value: MenuSort) => void;
   onReset: () => void;
