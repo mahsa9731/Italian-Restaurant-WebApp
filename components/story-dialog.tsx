@@ -15,35 +15,33 @@ export function StoryDialog({ dish }: { dish: Dish }) {
       <DialogTitle className="dialog-heading">داستان {dish.name}</DialogTitle>
       <DialogDescription className="dialog-description">{dish.taste}</DialogDescription>
       <div className="story-scene">
-        <div>
-          <motion.div
-            className="story-speech"
-            initial={reduce ? false : { opacity: 0, x: 9, y: 7 }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            transition={{ duration: reduce ? 0 : .3, ease: "easeOut" }}
-          >
-            <p className="story-greeting">چاو! من جولیا مورِتی‌ام.</p>
-            <p className="story-origin">{dish.history}</p>
-            <p>{storyNotes[dish.id]}</p>
-            <a className="story-read-more" href={dish.historySource} target="_blank" rel="noreferrer">
-              <BookOpenText size={18} aria-hidden="true" />
-              <span>اگر می‌خوای بیشتر بخونی</span>
-            </a>
-          </motion.div>
-          <section className="story-suitable">
-            <h3><Leaf size={15} aria-hidden="true" /> مناسب چه سلیقه‌ای؟</h3>
-            <dl className="story-taste-guide">
-              <div>
-                <dt>طعم و بافت</dt>
-                <dd>{guide.flavor}</dd>
-              </div>
-              <div>
-                <dt>برای انتخاب</dt>
-                <dd>{guide.fit}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
+        <motion.div
+          className="story-speech"
+          initial={reduce ? false : { opacity: 0, x: 9, y: 7 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: reduce ? 0 : .3, ease: "easeOut" }}
+        >
+          <p className="story-greeting">چاو! من جولیا مورِتی‌ام.</p>
+          <p className="story-origin">{dish.history}</p>
+          <p>{storyNotes[dish.id]}</p>
+          <a className="story-read-more" href={dish.historySource} target="_blank" rel="noreferrer">
+            <BookOpenText size={18} aria-hidden="true" />
+            <span>اگر می‌خوای بیشتر بخونی</span>
+          </a>
+        </motion.div>
+        <section className="story-suitable">
+          <h3><Leaf size={15} aria-hidden="true" /> مناسب چه سلیقه‌ای؟</h3>
+          <dl className="story-taste-guide">
+            <div>
+              <dt>طعم و بافت</dt>
+              <dd>{guide.flavor}</dd>
+            </div>
+            <div>
+              <dt>برای انتخاب</dt>
+              <dd>{guide.fit}</dd>
+            </div>
+          </dl>
+        </section>
         <motion.figure
           className="story-host"
           initial={reduce ? false : { y: 22, rotate: 3, opacity: 0 }}
@@ -60,7 +58,7 @@ export function StoryDialog({ dish }: { dish: Dish }) {
               src={"/images/giulia/" + dish.id + ".webp"}
               alt={"نقاشی جولیا در حالی که " + dish.name + " را در دست دارد"}
               fill
-              sizes="(max-width: 520px) 160px, 215px"
+              sizes="(min-width: 48rem) 19rem, 13.5rem"
               loading="eager"
             />
           </motion.div>
