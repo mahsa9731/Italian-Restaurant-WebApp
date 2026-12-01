@@ -1066,7 +1066,10 @@
   color: var(--rail-ink);
 }
 .story-suitable h3 { display: flex; align-items: center; gap: .4rem; font-weight: 700; }
-.story-suitable p { line-height: 1.7; }
+.story-taste-guide { display: grid; gap: .5rem; margin-block-start: .55rem; }
+.story-taste-guide > div + div { padding-block-start: .48rem; border-block-start: 1px solid var(--rail-line); }
+.story-taste-guide dt { font-weight: 700; font-size: .88rem; }
+.story-taste-guide dd { margin-block-start: .12rem; line-height: 1.7; }
 @media (max-width: 33rem) {
   .story-scene { grid-template-columns: minmax(0, 1fr); }
   .story-host-art { height: clamp(9rem, 28dvh, 13.5rem); min-height: 0; }

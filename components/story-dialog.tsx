@@ -5,9 +5,11 @@ import { BookOpenText, Leaf } from "lucide-react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Dish } from "@/lib/menu";
 import { storyNotes } from "@/lib/story-notes";
+import { tasteGuides } from "@/lib/taste-guides";
 
 export function StoryDialog({ dish }: { dish: Dish }) {
   const reduce = useReducedMotion();
+  const guide = tasteGuides[dish.id];
   return (
     <>
       <DialogTitle className="dialog-heading">داستان {dish.name}</DialogTitle>
@@ -30,7 +32,16 @@ export function StoryDialog({ dish }: { dish: Dish }) {
           </motion.div>
           <section className="story-suitable">
             <h3><Leaf size={15} aria-hidden="true" /> مناسب چه سلیقه‌ای؟</h3>
-            <p>{dish.suitable}</p>
+            <dl className="story-taste-guide">
+              <div>
+                <dt>طعم و بافت</dt>
+                <dd>{guide.flavor}</dd>
+              </div>
+              <div>
+                <dt>برای انتخاب</dt>
+                <dd>{guide.fit}</dd>
+              </div>
+            </dl>
           </section>
         </div>
         <motion.figure
