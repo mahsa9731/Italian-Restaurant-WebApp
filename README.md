@@ -1,6 +1,6 @@
 # Italian Table
 
-A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, three Italian restaurants. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Luca, the illustrated host.
+A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, three Italian restaurants. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
 
 [Open the live demo](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/) · [Explore the drinks menu](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/#category-drinks)
 
@@ -12,7 +12,7 @@ A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, thre
 
 - **Responsive, right-to-left menu** with search, taste filters, sorting, and navigation shortcuts. Each item's details appear above the card on phones and on the right on wider screens.
 - **Order customization** with animated add-on previews and live price updates. The drinks menu has 16 Italian options, including ristretto, shakerato, cedrata, and a non-alcoholic spritz.
-- **A story for every item** with a dedicated illustration of Luca, a short write-up, and a link for further reading.
+- **A story for every item** with a dedicated illustration of Giulia, a short write-up, and a link for further reading.
 - **A shared cart across categories and restaurants** that persists in the browser after a refresh.
 
 ## Local setup
@@ -43,7 +43,7 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 | --- | --- |
 | [app/](app/) and [components/](components/) | Persian layout, menu cards, customization dialog, and cart |
 | [lib/menu.ts](lib/menu.ts) and [lib/italian-drinks.ts](lib/italian-drinks.ts) | Catalog, pricing, and allowed add-ons |
-| [lib/story-notes.ts](lib/story-notes.ts) and [public/images/luca/](public/images/luca/) | Menu stories and Luca illustrations |
+| [lib/story-notes.ts](lib/story-notes.ts) and [public/images/giulia/](public/images/giulia/) | Menu stories and Giulia illustrations |
 | [lib/cart-storage.ts](lib/cart-storage.ts) | Browser storage and cart synchronization across tabs |
 | [worker/](worker/) and [drizzle/](drizzle/) | Order API, Zarinpal integration, and D1 schema |
 

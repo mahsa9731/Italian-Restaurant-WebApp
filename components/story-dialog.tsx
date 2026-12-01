@@ -20,7 +20,7 @@ export function StoryDialog({ dish }: { dish: Dish }) {
             animate={{ opacity: 1, x: 0, y: 0 }}
             transition={{ duration: reduce ? 0 : .3, ease: "easeOut" }}
           >
-            <p className="story-greeting">چاو! من لوکام.</p>
+            <p className="story-greeting">چاو! من جولیا مورِتی‌ام.</p>
             <p className="story-origin">{dish.history}</p>
             <p>{storyNotes[dish.id]}</p>
             <a className="story-read-more" href={dish.historySource} target="_blank" rel="noreferrer">
@@ -46,14 +46,14 @@ export function StoryDialog({ dish }: { dish: Dish }) {
             transition={{ duration: reduce ? 0 : .85, delay: .13, ease: "easeInOut" }}
           >
             <Image
-              src={"/images/luca/" + dish.id + ".webp"}
-              alt={"نقاشی لوکا در حالی که " + dish.name + " را در دست دارد"}
+              src={"/images/giulia/" + dish.id + ".webp"}
+              alt={"نقاشی جولیا در حالی که " + dish.name + " را در دست دارد"}
               fill
               sizes="(max-width: 520px) 160px, 215px"
               loading="eager"
             />
           </motion.div>
-          <figcaption>لوکا، میزبان میز ایتالیایی</figcaption>
+          <figcaption>جولیا مورِتی، آشپز و میزبان</figcaption>
         </motion.figure>
       </div>
     </>
