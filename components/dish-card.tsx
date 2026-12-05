@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DishPhoto } from "@/components/dish-photo";
-import { BookOpen, ChevronDown, Clock3, Minus, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { BookOpen, ChevronDown, Clock3, Minus, ShoppingBag, SlidersHorizontal, Trash2 } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import type { RefObject } from "react";
 
@@ -175,7 +175,9 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
                 <ChevronDown size={15} aria-hidden="true" />
                 {formatNumber(selected.length)} افزودنی انتخاب شده
               </button>
-              <button className="clear-toppings" type="button" onClick={clearSelection}>پاک کردن</button>
+              <button className="clear-toppings" type="button" onClick={clearSelection}>
+                <Trash2 size={14} aria-hidden="true" /> پاک کردن
+              </button>
             </div>
             <ul className="selection-list" id={summaryId} hidden={!showSummary}>
               {selected.map((topping) => (

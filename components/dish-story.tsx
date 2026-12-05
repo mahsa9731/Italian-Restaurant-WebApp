@@ -1,4 +1,4 @@
-import { BookOpen, Leaf } from "lucide-react";
+import { BookOpen, ExternalLink, Leaf } from "lucide-react";
 
 import type { Dish } from "@/lib/menu";
 
@@ -14,7 +14,7 @@ export function DishStory({ dish }: { dish: Dish }) {
         <p>
           {dish.history}{" "}
           <a className="story-source" href={dish.historySource} target="_blank" rel="noreferrer" aria-label={"منبع داستان " + dish.name}>
-            منبع
+            <ExternalLink size={12} aria-hidden="true" /> منبع
           </a>
         </p>
       </section>

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ArrowDownWideNarrow } from "lucide-react";
+import { ArrowDownWideNarrow, FilterX } from "lucide-react";
 
 import { formatNumber, menuSorts, type DishPreference, type MenuSort } from "@/lib/menu";
 
@@ -58,7 +58,7 @@ export function MenuControls({
             type="button"
             onClick={() => { onReset(); showAll.current?.focus({ preventScroll: true }); }}
           >
-            بازنشانی
+            <FilterX size={15} aria-hidden="true" /> بازنشانی
           </button>}
       </div>
     </div>

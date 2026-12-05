@@ -5,6 +5,7 @@ import { DirectionProvider } from "@radix-ui/react-direction";
 import { MapPin, Utensils } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 
+import { AccountDialog } from "@/components/account-dialog";
 import { CartContents } from "@/components/cart-contents";
 import { CategoryBackdrop } from "@/components/category-backdrop";
 import { MenuControls } from "@/components/menu-controls";
@@ -26,7 +27,8 @@ import { useCheckout } from "@/lib/use-checkout";
 
 type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
-  | { kind: "cart" | "restaurants" | "search" | "account" }
+  | { kind: "cart" | "restaurants" | "search" }
+  | { kind: "account"; fromCart?: boolean }
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
   | { kind: "story"; dishId: Dish["id"] };
 
@@ -50,9 +52,6 @@ export function Menu() {
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const cart = useCart();
   const checkout = useCheckout(cart);
-  const menuPath = "/#category-" + categoryId;
-  const accountPath = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/?menu-return=account#category-" + categoryId);
-  const cartSignIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/?menu-return=cart#category-" + categoryId);
   const [feedback, setFeedback] = useState<MenuFeedback | null>(null);
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
@@ -99,15 +98,6 @@ export function Menu() {
   useEffect(() => {
     if (checkout.returnFromPayment) setDialog({ kind: "cart" });
   }, [checkout.returnFromPayment]);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const target = url.searchParams.get("menu-return");
-    if (target !== "cart" && target !== "account") return;
-    setDialog({ kind: target });
-    url.searchParams.delete("menu-return");
-    window.history.replaceState(window.history.state, "", url);
-  }, []);
 
   useEffect(() => {
     if (!feedback) return;
@@ -167,6 +157,11 @@ export function Menu() {
     setCategoryId(id);
     setPreference("all");
     window.history.pushState(window.history.state, "", "#category-" + id);
+  }
+
+  function returnToCart() {
+    setDialog((current) => current?.kind === "account" && current.fromCart ? { kind: "cart" } : current);
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
   }
 
   function openDialog(opener: HTMLElement, nextDialog: MenuDialog) {
@@ -391,19 +386,12 @@ export function Menu() {
           {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
 
           {dialog?.kind === "account" && (
-            <>
-              <DialogTitle className="dialog-heading">حساب میز ایتالیایی</DialogTitle>
-              <DialogDescription className="dialog-description">
-                {checkout.account?.signedIn
-                  ? "حسابت فعاله. می‌تونی کد تخفیف رو در سبد سفارشت وارد کنی."
-                  : "برای استفاده از کدهای تخفیف وارد شو یا حساب بساز. ثبت سفارش مهمان هم امکان‌پذیره."}
-              </DialogDescription>
-              <Button asChild className="account-action" variant={checkout.account?.signedIn ? "outline" : "default"}>
-                {checkout.account?.signedIn
-                  ? <a href={"/signout-with-chatgpt?return_to=" + encodeURIComponent(menuPath)} target="_top">خروج از حساب</a>
-                  : <a href={accountPath} target="_top">ورود یا ساخت حساب با ChatGPT</a>}
-              </Button>
-            </>
+            <AccountDialog
+              account={checkout.account}
+              onAction={checkout.changeAccount}
+              onBack={dialog.fromCart ? returnToCart : undefined}
+              onSignedIn={dialog.fromCart ? returnToCart : undefined}
+            />
           )}
 
           {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
@@ -454,7 +442,7 @@ export function Menu() {
               count={cartCount}
               onQuantityChange={updateQuantity}
               checkout={checkout}
-              signInPath={cartSignIn}
+              onSignIn={() => setDialog({ kind: "account", fromCart: true })}
             />
           )}
         </DialogContent>

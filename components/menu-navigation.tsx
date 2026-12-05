@@ -1,4 +1,4 @@
-import { BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
+import { ArrowDownToLine, BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
@@ -6,7 +6,12 @@ import { formatNumber, getDish, type Dish } from "@/lib/menu";
 export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
   return (
     <nav className={className} data-many={dishes.length > 6} aria-label="آیتم‌های این دسته">
-      {dishes.map((dish) => <a key={dish} href={"#dish-" + dish}>{getDish(dish).shape}</a>)}
+      {dishes.map((dish) => (
+        <a key={dish} href={"#dish-" + dish}>
+          <ArrowDownToLine size={14} aria-hidden="true" />
+          {getDish(dish).shape}
+        </a>
+      ))}
     </nav>
   );
 }

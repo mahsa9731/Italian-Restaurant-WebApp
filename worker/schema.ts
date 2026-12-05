@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 
 export const orders = sqliteTable("orders", {
   id: text("id").primaryKey().notNull(),
@@ -24,6 +24,26 @@ export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey().notNull(),
   createdAt: integer("created_at").notNull(),
 });
+
+export const localAccounts = sqliteTable("local_accounts", {
+  id: text("id").primaryKey().notNull(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  passwordSalt: text("password_salt").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const accountSessions = sqliteTable("account_sessions", {
+  tokenHash: text("token_hash").primaryKey().notNull(),
+  accountId: text("account_id").notNull().references(() => localAccounts.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [index("account_sessions_expiry").on(table.expiresAt)]);
+
+export const authLimits = sqliteTable("auth_limits", {
+  key: text("key").primaryKey().notNull(),
+  attempts: integer("attempts").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [index("auth_limits_expiry").on(table.expiresAt)]);
 
 export const discountCodes = sqliteTable("discount_codes", {
   code: text("code").primaryKey().notNull(),

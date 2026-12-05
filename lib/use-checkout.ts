@@ -7,7 +7,8 @@ import { cartLineKey, restoreCart, type CartLine } from "./menu";
 type Attempt = { signature: string; requestId: string; orderId?: string; scope?: string };
 type Order = { order_id: string; status: string; checkout_url: string | null; purchased?: CartLine[]; issue?: string };
 type Notice = { text: string; orderId?: string };
-export type OrderAccount = { signedIn: boolean; scope: string };
+export type OrderAccount = { signedIn: boolean; scope: string; username: string | null };
+export type AccountAction = { kind: "login" | "register"; username: string; password: string } | { kind: "logout" };
 export type DiscountQuote = { code: string; subtotal_toman: number; discount_toman: number; total_toman: number };
 type AppliedDiscount = { quote: DiscountQuote; cart: string; scope: string };
 
@@ -37,14 +38,25 @@ function withAttempts<T>(change: (current: Attempt[]) => T): Promise<T> {
   return navigator.locks ? navigator.locks.request(key, update) : Promise.resolve(update());
 }
 
-async function prepareAccount() {
-  const load = async () => {
+async function withAccount<T>(request: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request("miz-italiai-order-account", request) : request();
+}
+
+function prepareAccount() {
+  return withAccount(async () => {
     const response = await fetch("/api/account", { method: "POST" });
     if (!response.ok) throw new Error("Could not prepare checkout");
     return await response.json() as OrderAccount;
-  };
-  return navigator.locks ? navigator.locks.request("miz-italiai-order-account", load) : load();
+  });
 }
+
+const accountErrors: Record<string, string> = {
+  already_signed_in: "در یکی از تب‌ها وارد شدی. وضعیت حساب رو دوباره بررسی کن.",
+  invalid_credentials_format: "قالب نام کاربری و طول گذرواژه رو بررسی کن.",
+  invalid_login: "نام کاربری یا گذرواژه درست نیست.",
+  username_taken: "این نام کاربری گرفته شده. یه نام دیگه انتخاب کن.",
+  rate_limited: "تعداد تلاش‌ها زیاد شده. چند دقیقه دیگه دوباره امتحان کن.",
+};
 
 async function failed(response: Response) {
   const { error } = await response.json().catch(() => ({})) as { error?: string };
@@ -132,6 +144,31 @@ export function useCheckout(items: readonly CartLine[]) {
     void check();
     return () => { active = false; };
   }, []);
+
+  function changeAccount(action: AccountAction) {
+    return withAccount(async () => {
+      const response = await fetch("/api/account/" + action.kind, {
+        method: "POST",
+        ...(action.kind === "logout" ? {} : {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: action.username, password: action.password }),
+        }),
+      });
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({})) as { error?: string };
+        if (error === "already_signed_in") {
+          const state = await fetch("/api/account", { method: "POST" });
+          if (state.ok) setAccount(await state.json() as OrderAccount);
+        }
+        throw new Error(accountErrors[error ?? ""] ?? "ارتباط با بخش حساب برقرار نشد. دوباره تلاش کن.");
+      }
+      const next = await response.json() as OrderAccount;
+      setAccount(next);
+      setDiscount(null);
+      setNotice(null);
+      return next;
+    });
+  }
 
   async function applyDiscount(code: string) {
     if (!items.length || busy || quoteBusy || !code.trim()) return;
@@ -240,7 +277,7 @@ export function useCheckout(items: readonly CartLine[]) {
   }
 
   return {
-    account, notice, busy, returnFromPayment, finish,
+    account, changeAccount, notice, busy, returnFromPayment, finish,
     appliedDiscount, discountCode: discount?.quote.code ?? "", quoteBusy, applyDiscount,
     clearDiscount: () => { setDiscount(null); setNotice(null); },
   };

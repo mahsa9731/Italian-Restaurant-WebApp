@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CookingPot, CreditCard, Minus, Plus } from "lucide-react";
+import { CookingPot, CreditCard, KeyRound, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,13 +12,13 @@ export function CartContents({
   count,
   onQuantityChange,
   checkout,
-  signInPath,
+  onSignIn,
 }: {
   items: readonly CartLine[];
   count: number;
   onQuantityChange: (key: string, delta: number) => void;
   checkout: ReturnType<typeof useCheckout>;
-  signInPath: string;
+  onSignIn: () => void;
 }) {
   const [code, setCode] = useState(checkout.discountCode);
   const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
@@ -27,7 +27,7 @@ export function CartContents({
 
   return (
     <>
-      <DialogTitle className="dialog-heading">سبد سفارش</DialogTitle>
+      <DialogTitle data-cart-title tabIndex={-1} className="dialog-heading">سبد سفارش</DialogTitle>
       <DialogDescription className="dialog-description">غذاها و نوشیدنی‌هایی که انتخاب کردی.</DialogDescription>
       {items.length === 0 ? (
         <div className="cart-empty">
@@ -135,7 +135,9 @@ export function CartContents({
           ) : (
             <div className="cart-guest-note">
               <p>سفارش مهمان بدون تخفیف ثبت می‌شه. برای استفاده از کد تخفیف وارد شو یا حساب بساز.</p>
-              <a href={signInPath} target="_top">ورود یا ساخت حساب</a>
+              <Button className="cart-guest-account" type="button" variant="outline" onClick={onSignIn} disabled={busy}>
+                <KeyRound size={17} aria-hidden="true" /> ورود یا ساخت حساب
+              </Button>
             </div>
           )}
           <Button className="cart-checkout" type="button" disabled={busy || quoteBusy} onClick={checkout.finish}>

@@ -13,5 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Read [DECISIONS.md](DECISIONS.md) before changing architecture, UX, accounts, or checkout. Record newly agreed decisions there with their rationale and mark open choices as pending.
 - Keep the menu in Persian and RTL. Preserve responsive navigation, reduced-motion support, and matching Giulia portraits and taste guides when editing the catalog.
 - Keep the Next.js static export and the Cloudflare Worker API working together. Validate pricing, discounts, payment status, and order ownership in the Worker. Keep guest ordering available and limit discounts to authenticated accounts.
-- Apply schema updates through Drizzle migrations. Store credentials in runtime secrets. Keep the English README in sync when setup or API behavior changes.
+- Use Italian Table’s own username and password flow. Keep password verification and session ownership in the Worker.
+- Use labeled, action-specific icons and visible keyboard focus for compact controls. Preserve link and button semantics.
+- Apply schema updates through Drizzle migrations. Store deployment credentials in runtime secrets. Keep the English README in sync when setup or API behavior changes.
 - Sync with GitHub `main` before editing and preserve other contributors' changes. Run checks appropriate to the change, commit focused updates, and push to `origin/main` when the user has asked for ongoing GitHub delivery. Verify the destination commit and keep the existing Site audience when deploying.

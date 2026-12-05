@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { cartLineKey, cartLinePrice, restoreCart, type CartLine } from "../lib/menu";
-import { checkoutIdentity, prepareAccount, uuid } from "./identity";
+import { accountAction } from "./accounts";
+import { checkoutIdentity, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
 
 export type CheckoutEnv = { DB: D1Database; ZARINPAL_MERCHANT_ID?: string };
 
@@ -137,7 +138,7 @@ async function createOrder(
 }
 
 async function submitCart(
-  request: Request, env: CheckoutEnv, url: URL, identity: ReturnType<typeof checkoutIdentity>,
+  request: Request, env: CheckoutEnv, url: URL, identity: CheckoutIdentity,
 ) {
   const quote = url.pathname === "/api/discounts/quote";
   if (quote && !identity.member) return json({ error: "discount_sign_in" }, 403);
@@ -208,17 +209,23 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
       return json({ ready: true, payments_enabled: Boolean(env.ZARINPAL_MERCHANT_ID) });
     }
 
-    const identity = checkoutIdentity(request);
     if (request.method === "POST") {
       const origin = request.headers.get("Origin");
       if (origin && origin !== url.origin) return json({ error: "origin" }, 403);
-      if (url.pathname === "/api/account") return await prepareAccount(env.DB, identity);
+      const identity = await checkoutIdentity(request, env.DB);
+      if (url.pathname === "/api/account") return await prepareAccount(identity);
+      const action = url.pathname.slice("/api/account/".length);
+      if (url.pathname.startsWith("/api/account/") && (action === "login" || action === "register" || action === "logout")) {
+        if (origin !== url.origin) return json({ error: "origin" }, 403);
+        return await accountAction(request, env.DB, identity, action);
+      }
       if (url.pathname === "/api/orders" || url.pathname === "/api/discounts/quote") {
         return await submitCart(request, env, url, identity);
       }
     }
     const id = url.pathname.slice("/api/orders/".length);
     if (url.pathname.startsWith("/api/orders/") && uuid.test(id) && request.method === "GET") {
+      const identity = await checkoutIdentity(request, env.DB);
       if (!identity.member && !identity.guest) return json({ error: "order_session_required" }, 401);
       const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ? AND owner_id IN (?, ?)")
         .bind(id, identity.member, identity.guest).first<Order>();

@@ -54,18 +54,21 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 2. On submission, the Worker validates add-ons, calculates the total from the catalog, and stores the order in D1 with an `order_id`. Retrying with the same request ID reuses the order.
 3. When the gateway is configured, the user goes to Zarinpal. The Worker verifies the payment on the server when the user returns. After verification succeeds, the app removes the purchased items from the cart.
 
-Guest checkout uses a browser session cookie. Customers can sign in or create an account with Sign in with ChatGPT to use discount codes. The Worker calculates discounts from the configured codes in D1. The demo ships without active codes.
+Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Italian Table to use discount codes. The Worker calculates discounts from the configured codes in D1. The demo ships without active codes.
 
 | API route | Purpose |
 | --- | --- |
 | `GET /api/checkout` | Check database readiness and whether the payment gateway is enabled |
-| `POST /api/account` | Initialize a guest session or register the signed-in customer account |
+| `POST /api/account` | Initialize a guest session or read the current customer account |
+| `POST /api/account/register` | Create a local account and start a session |
+| `POST /api/account/login` | Start a session with existing credentials |
+| `POST /api/account/logout` | Revoke the current account session and return to guest checkout |
 | `POST /api/discounts/quote` | Validate a code and preview the total for a signed-in customer |
 | `POST /api/orders` | Submit a guest or account order and receive a payment link when payments are enabled |
 | `GET /api/orders/:id` | Read an order as its owner or from the original guest browser |
 | `GET /api/payment/return` | Verify payment on the server and redirect back to the menu |
 
-The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). Hosted account access uses the authenticated identity supplied to the Worker by ChatGPT Sites.
+The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). The Worker stores salted Argon2id password hashes and hashed session tokens. Browser sessions use Secure, HttpOnly cookies. Customers who used the previous sign-in flow create a new local account. Legacy account and order records remain in D1 under their original owner IDs.
 
 Live payments are currently disabled in the demo. To enable payments, set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret. Orders stay `pending` while the secret is unset. [Example environment variable](.env.example)
 

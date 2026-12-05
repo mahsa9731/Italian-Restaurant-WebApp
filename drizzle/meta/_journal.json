@@ -15,6 +15,13 @@
       "when": 1796465947880,
       "tag": "0001_accounts_and_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796474367137,
+      "tag": "0002_local_accounts",
+      "breakpoints": true
     }
   ]
 }
