@@ -26,7 +26,7 @@ import { useCheckout } from "@/lib/use-checkout";
 
 type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
-  | { kind: "cart" | "restaurants" | "search" }
+  | { kind: "cart" | "restaurants" | "search" | "account" }
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
   | { kind: "story"; dishId: Dish["id"] };
 
@@ -50,6 +50,9 @@ export function Menu() {
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const cart = useCart();
   const checkout = useCheckout(cart);
+  const menuPath = "/#category-" + categoryId;
+  const accountPath = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/?menu-return=account#category-" + categoryId);
+  const cartSignIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/?menu-return=cart#category-" + categoryId);
   const [feedback, setFeedback] = useState<MenuFeedback | null>(null);
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
@@ -96,6 +99,15 @@ export function Menu() {
   useEffect(() => {
     if (checkout.returnFromPayment) setDialog({ kind: "cart" });
   }, [checkout.returnFromPayment]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const target = url.searchParams.get("menu-return");
+    if (target !== "cart" && target !== "account") return;
+    setDialog({ kind: target });
+    url.searchParams.delete("menu-return");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
 
   useEffect(() => {
     if (!feedback) return;
@@ -257,6 +269,7 @@ export function Menu() {
             cartCount={cartCount}
             onSearch={(opener) => openDialog(opener, { kind: "search" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
+            onAccount={(opener) => openDialog(opener, { kind: "account" })}
           />
 
           <div ref={scrollArea} className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
@@ -377,6 +390,22 @@ export function Menu() {
         >
           {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
 
+          {dialog?.kind === "account" && (
+            <>
+              <DialogTitle className="dialog-heading">حساب میز ایتالیایی</DialogTitle>
+              <DialogDescription className="dialog-description">
+                {checkout.account?.signedIn
+                  ? "حسابت فعاله. می‌تونی کد تخفیف رو در سبد سفارشت وارد کنی."
+                  : "برای استفاده از کدهای تخفیف وارد شو یا حساب بساز. ثبت سفارش مهمان هم امکان‌پذیره."}
+              </DialogDescription>
+              <Button asChild className="account-action" variant={checkout.account?.signedIn ? "outline" : "default"}>
+                {checkout.account?.signedIn
+                  ? <a href={"/signout-with-chatgpt?return_to=" + encodeURIComponent(menuPath)} target="_top">خروج از حساب</a>
+                  : <a href={accountPath} target="_top">ورود یا ساخت حساب با ChatGPT</a>}
+              </Button>
+            </>
+          )}
+
           {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
 
           {dialog?.kind === "restaurants" && (
@@ -424,9 +453,8 @@ export function Menu() {
               items={cart}
               count={cartCount}
               onQuantityChange={updateQuantity}
-              onCheckout={checkout.finish}
-              checkoutBusy={checkout.busy}
-              checkoutNotice={checkout.notice}
+              checkout={checkout}
+              signInPath={cartSignIn}
             />
           )}
         </DialogContent>

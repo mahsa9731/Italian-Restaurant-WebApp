@@ -1,4 +1,4 @@
-import { BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, Utensils } from "lucide-react";
+import { BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
@@ -22,9 +22,11 @@ export function MenuHeader({
   cartCount,
   onSearch,
   onCart,
+  onAccount,
 }: Pick<NavigationActions, "cartCount" | "onCart"> & {
   dishes: readonly Dish["id"][];
   onSearch: (opener: HTMLElement) => void;
+  onAccount: (opener: HTMLElement) => void;
 }) {
   return (
     <header className="site-header">
@@ -35,6 +37,17 @@ export function MenuHeader({
         </a>
         <DishNavigation dishes={dishes} className="dish-switcher header-dishes" />
         <div className="header-actions">
+          <Button
+            type="button"
+            variant="outline"
+            className="account-trigger"
+            aria-haspopup="dialog"
+            aria-label="حساب کاربری"
+            onClick={(event) => onAccount(event.currentTarget)}
+          >
+            <UserRound size={18} aria-hidden="true" />
+            <span className="account-trigger-label">حساب کاربری</span>
+          </Button>
           <Button
             type="button"
             variant="outline"

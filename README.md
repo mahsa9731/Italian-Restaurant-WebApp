@@ -14,6 +14,7 @@ A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, thre
 - **Order customization** with animated add-on previews and live price updates. The drinks menu has 16 Italian options, including ristretto, shakerato, cedrata, and a non-alcoholic spritz.
 - **A story for every item** with a dedicated illustration of Giulia, a short write-up, and a link for further reading.
 - **A shared cart across categories and restaurants** that persists in the browser after a refresh.
+- **Guest checkout or sign-in** with optional discount codes for signed-in accounts.
 
 ## Local setup
 
@@ -53,17 +54,21 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 2. On submission, the Worker validates add-ons, calculates the total from the catalog, and stores the order in D1 with an `order_id`. Retrying with the same request ID reuses the order.
 3. When the gateway is configured, the user goes to Zarinpal. The Worker verifies the payment on the server when the user returns. After verification succeeds, the app removes the purchased items from the cart.
 
+Guest checkout uses a browser session cookie. Customers can sign in or create an account with Sign in with ChatGPT to use discount codes. The Worker calculates discounts from the configured codes in D1. The demo ships without active codes.
+
 | API route | Purpose |
 | --- | --- |
 | `GET /api/checkout` | Check database readiness and whether the payment gateway is enabled |
-| `POST /api/orders` | Submit an order for a signed-in user and receive a payment link when the gateway is enabled |
-| `GET /api/orders/:id` | Read an order's status as its owner |
+| `POST /api/account` | Initialize a guest session or register the signed-in customer account |
+| `POST /api/discounts/quote` | Validate a code and preview the total for a signed-in customer |
+| `POST /api/orders` | Submit a guest or account order and receive a payment link when payments are enabled |
+| `GET /api/orders/:id` | Read an order as its owner or from the original guest browser |
 | `GET /api/payment/return` | Verify payment on the server and redirect back to the menu |
 
-The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). The hosting environment must pass the authenticated user's identity to the Worker for order routes.
+The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). Hosted account access uses the authenticated identity supplied to the Worker by ChatGPT Sites.
 
 Live payments are currently disabled in the demo. To enable payments, set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret. Orders stay `pending` while the secret is unset. [Example environment variable](.env.example)
 
 ## Git workflow
 
-Sync your working branch with GitHub before editing. Review the diff, run the relevant checks, then commit with a clear message and push the branch. The local `main` branch tracks `origin/main`.
+Sync your working branch with GitHub before editing. Review the diff, run the relevant checks, then commit with a clear message and push the branch. The local `main` branch tracks `origin/main`. [Project decisions](DECISIONS.md)

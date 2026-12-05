@@ -239,13 +239,15 @@
   justify-content: end;
   gap: .45rem;
 }
-.search-trigger, .cart-trigger {
+.search-trigger, .cart-trigger, .account-trigger {
   min-height: 2.75rem;
   color: #35452a;
   white-space: nowrap;
 }
 .search-trigger { min-width: 9.6rem; justify-content: start; background: #f8f6ee; }
+.account-trigger { background: #f8f6ee; }
 .cart-trigger { background: #e9eee2; }
+.account-action { margin-block-start: 1.15rem; min-height: 2.75rem; }
 .cart-count {
   min-width: 1.3rem;
   padding-inline: .25rem;
@@ -968,6 +970,46 @@
   border-block-start: 1px solid var(--theme-border);
   color: var(--rail-ink);
 }
+.cart-guest-note, .cart-discount {
+  display: grid;
+  gap: .45rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .7rem;
+  background: var(--theme-soft);
+  color: var(--rail-ink);
+}
+.cart-guest-note p { line-height: 1.7; }
+.cart-guest-note a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font-weight: 700;
+}
+.cart-discount label { font-weight: 700; }
+.cart-discount-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.cart-discount-actions > * { min-height: 2.75rem; }
+.cart-discount input {
+  min-width: 0;
+  padding-inline: .5rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .45rem;
+  background: var(--background);
+}
+.cart-discount :is(input, button):focus-visible, .cart-guest-note a:focus-visible {
+  outline: 2px solid var(--explore-accent);
+  outline-offset: 2px;
+}
+.cart-discount-totals {
+  display: grid;
+  gap: .35rem;
+  padding-block-start: .45rem;
+  border-block-start: 1px solid var(--theme-border);
+}
+.cart-discount-totals > div { display: flex; justify-content: space-between; gap: .45rem; }
 .cart-checkout {
   width: 100%;
   min-height: 2.8rem;
@@ -1267,8 +1309,8 @@
   .header-content { gap: .3rem .65rem; }
   .brand { font-size: 1rem; gap: .35rem; }
   .header-actions { gap: .3rem; }
-  .search-trigger { min-width: 2.75rem; padding-inline: .45rem; justify-content: center; }
-  .search-trigger-label, .header-actions .cart-trigger { display: none; }
+  .search-trigger, .account-trigger { min-width: 2.75rem; padding-inline: .45rem; justify-content: center; }
+  .search-trigger-label, .account-trigger-label, .header-actions .cart-trigger { display: none; }
   .main { padding-block-start: 1.05rem; }
   .menu-heading { display: grid; min-height: 9rem; gap: .65rem; margin-block-end: .85rem; }
   .category-backdrop::before { background-position: center, 45% 45%; }

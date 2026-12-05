@@ -1,26 +1,29 @@
+import { useState } from "react";
 import { CookingPot, CreditCard, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, restaurants, type CartLine } from "@/lib/menu";
+import type { useCheckout } from "@/lib/use-checkout";
 import { Price } from "./price";
 
 export function CartContents({
   items,
   count,
   onQuantityChange,
-  onCheckout,
-  checkoutBusy,
-  checkoutNotice,
+  checkout,
+  signInPath,
 }: {
   items: readonly CartLine[];
   count: number;
   onQuantityChange: (key: string, delta: number) => void;
-  onCheckout: () => void;
-  checkoutBusy: boolean;
-  checkoutNotice: { text: string; orderId?: string } | null;
+  checkout: ReturnType<typeof useCheckout>;
+  signInPath: string;
 }) {
+  const [code, setCode] = useState(checkout.discountCode);
   const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
+  const { account, appliedDiscount, notice, busy, quoteBusy } = checkout;
+  const isMember = account?.signedIn;
 
   return (
     <>
@@ -88,16 +91,63 @@ export function CartContents({
             </div>
             <Price value={total} />
           </div>
-          <Button className="cart-checkout" type="button" disabled={checkoutBusy} onClick={onCheckout}>
+          {isMember ? (
+            <form className="cart-discount" onSubmit={(event) => {
+              event.preventDefault();
+              void checkout.applyDiscount(code);
+            }}>
+              <label htmlFor="cart-discount-code">کد تخفیف</label>
+              <div className="cart-discount-actions">
+                <input
+                  id="cart-discount-code"
+                  dir="ltr"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={32}
+                  value={appliedDiscount?.code ?? code}
+                  onChange={(event) => setCode(event.target.value)}
+                  readOnly={Boolean(appliedDiscount)}
+                />
+                {appliedDiscount ? (
+                  <Button type="button" variant="outline" disabled={busy} onClick={() => {
+                    setCode("");
+                    checkout.clearDiscount();
+                  }}>حذف کد</Button>
+                ) : (
+                  <Button type="submit" variant="outline" disabled={busy || quoteBusy || !code.trim()}>
+                    {quoteBusy ? "در حال بررسی…" : "اعمال کد"}
+                  </Button>
+                )}
+              </div>
+              {checkout.discountCode && !appliedDiscount && (
+                <Button type="button" variant="ghost" disabled={busy || quoteBusy} onClick={() => {
+                  setCode("");
+                  checkout.clearDiscount();
+                }}>حذف کد</Button>
+              )}
+              {appliedDiscount && (
+                <dl className="cart-discount-totals" aria-live="polite">
+                  <div><dt>تخفیف</dt><dd><Price value={appliedDiscount.discount_toman} /></dd></div>
+                  <div><dt>مبلغ قابل پرداخت</dt><dd><Price value={appliedDiscount.total_toman} /></dd></div>
+                </dl>
+              )}
+            </form>
+          ) : (
+            <div className="cart-guest-note">
+              <p>سفارش مهمان بدون تخفیف ثبت می‌شه. برای استفاده از کد تخفیف وارد شو یا حساب بساز.</p>
+              <a href={signInPath} target="_top">ورود یا ساخت حساب</a>
+            </div>
+          )}
+          <Button className="cart-checkout" type="button" disabled={busy || quoteBusy} onClick={checkout.finish}>
             <CreditCard size={19} aria-hidden="true" />
-            {checkoutBusy ? "داریم سفارشت رو ثبت می‌کنیم…" : "نهایی کردن و پرداخت"}
+            {busy ? "داریم سفارشت رو ثبت می‌کنیم…" : isMember ? "نهایی کردن و پرداخت" : "ثبت و پرداخت سفارش مهمان"}
           </Button>
         </>
       )}
-      <div role="status" className={checkoutNotice ? "checkout-notice" : "sr-only"}>
-        {checkoutNotice?.text}
-        {checkoutNotice?.orderId && (
-          <span>شناسهٔ سفارش <bdi dir="ltr">{checkoutNotice.orderId}</bdi></span>
+      <div role="status" className={notice ? "checkout-notice" : "sr-only"}>
+        {notice?.text}
+        {notice?.orderId && (
+          <span>شناسهٔ سفارش <bdi dir="ltr">{notice.orderId}</bdi></span>
         )}
       </div>
     </>
