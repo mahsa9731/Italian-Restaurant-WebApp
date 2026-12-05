@@ -22,7 +22,7 @@ This log records choices that shape Italian Table. When a decision changes, reco
 | D14 | Action icons | Use distinct icons and visible Persian labels for different actions that used to rely on underline styling. Preserve keyboard focus cues and use anchors for navigation and buttons for actions. |
 | D15 | Registration and receipts | Remove the registered quantities once D1 returns an order ID. Keep later additions in the cart. Keep the receipt and payment retry outside the cart. The account lists its orders, with original line names, quantities, prices, discounts, and payment references. Older orders retain their recorded totals. |
 | D16 | First three purchases | Offer 10% with an account-specific code for each of the first three paid purchases. A verified payment advances the purchase number. Use one live payment at a time for an account during these purchases so concurrent checkout cannot use the same benefit twice. A pending order can resume payment from its receipt. |
-| D17 | Kitchen receipt | Show an animated kitchen ticket and order photo after registration. Show the payment step until the gateway verifies the charge. A verified order enters the preparation queue. The graphic represents these recorded transitions and respects reduced-motion settings. |
+| D17 | Kitchen receipt | Show an animated kitchen ticket and order photo after registration. Show the payment step until the gateway verifies the charge. A verified order enters the preparation queue. Paid receipts reopened from history show the confirmed payment. The graphic respects reduced-motion settings. |
 
 ## Decisions still open
 

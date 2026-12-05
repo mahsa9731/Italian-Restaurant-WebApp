@@ -17,13 +17,13 @@ const paymentNotes: Record<string, string> = {
   welcome_expired: "کد این سفارش منقضی شده. می‌تونی آیتم‌ها رو دوباره به سبد برگردونی.",
 };
 
-function KitchenPass({ order }: { order: SubmittedOrder }) {
+function KitchenPass({ order, preparing }: { order: SubmittedOrder; preparing: boolean }) {
   const reduced = useReducedMotion();
   const paid = order.status === "paid";
   const dish = dishes.find(({ id }) => id === order.items[0]?.dishId);
   const items = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   return (
-    <div className="kitchen-pass" data-paid={paid}>
+    <div className="kitchen-pass" data-paid={paid} data-preparing={preparing}>
       <div className="kitchen-counter" aria-hidden="true">
         <span className="kitchen-grid" />
         <div className="kitchen-hatch">
@@ -33,14 +33,14 @@ function KitchenPass({ order }: { order: SubmittedOrder }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 180, damping: 22 }} />}
           <div className="kitchen-steam"><span /><span /><span /></div>
-          <div className="kitchen-flame">{paid ? <Flame size={18} /> : <ChefHat size={18} />}</div>
+          <div className="kitchen-flame">{preparing ? <Flame size={18} /> : <ChefHat size={18} />}</div>
         </div>
       </div>
       <motion.div className="kitchen-ticket" initial={reduced ? false : { opacity: 0, y: -36, rotate: -6 }}
         animate={{ opacity: 1, y: 0, rotate: -2 }} transition={{ type: "spring", stiffness: 200, damping: 23, delay: .12 }}>
         <div className="kitchen-ticket-pin" aria-hidden="true" />
         <span className="kitchen-ticket-brand"><ReceiptText size={16} aria-hidden="true" /> فیش آشپزخانه</span>
-        <strong>{paid ? "در صف آماده‌سازی" : "در انتظار پرداخت"}</strong>
+        <strong>{preparing ? "در صف آماده‌سازی" : paid ? "پرداخت تأیید شد" : "در انتظار پرداخت"}</strong>
         <span>{formatNumber(items)} آیتم در سفارش</span>
         <bdi dir="ltr">#{order.order_id.slice(0, 8).toUpperCase()}</bdi>
       </motion.div>
@@ -48,9 +48,10 @@ function KitchenPass({ order }: { order: SubmittedOrder }) {
   );
 }
 
-export function OrderDialog({ id, initial, member, onBack, onRestore }: {
+export function OrderDialog({ id, initial, fresh, member, onBack, onRestore }: {
   id: string;
   initial: SubmittedOrder | null;
+  fresh: boolean;
   member: boolean;
   onBack: () => void;
   onRestore: (items: CartLine[]) => void;
@@ -59,6 +60,7 @@ export function OrderDialog({ id, initial, member, onBack, onRestore }: {
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [version, setVersion] = useState(0);
+  const [paidOnRetry, setPaidOnRetry] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export function OrderDialog({ id, initial, member, onBack, onRestore }: {
       if (!response.ok) throw new Error();
       const next = await response.json() as SubmittedOrder;
       setOrder(next);
+      if (next.status === "paid") setPaidOnRetry(true);
       if (next.checkout_url) window.location.assign(next.checkout_url);
     } catch {
       setError("ارتباط با بخش پرداخت برقرار نشد. دوباره تلاش کن.");
@@ -97,13 +100,15 @@ export function OrderDialog({ id, initial, member, onBack, onRestore }: {
   }
 
   const paid = order?.status === "paid";
+  const preparing = paid && (fresh || paidOnRetry);
   return (
     <>
       <DialogTitle ref={title} tabIndex={-1} className="dialog-heading">
-        {paid ? "سفارشت به آشپزخانه رسید" : "رسید سفارش"}
+        {preparing ? "سفارشت به آشپزخانه رسید" : paid ? "رسید سفارش پرداخت‌شده" : "رسید سفارش"}
       </DialogTitle>
       <DialogDescription className="dialog-description">
-        {paid ? "پرداختت تأیید شد و سفارشت در صف آماده‌سازیه."
+        {preparing ? "پرداختت تأیید شد و سفارشت در صف آماده‌سازیه."
+          : paid ? "پرداخت این سفارش تأیید شده و جزئیات رسید در دسترسه."
           : order ? "سفارشت ثبت شد. بعد از تأیید پرداخت وارد صف آماده‌سازی می‌شه." : "وضعیت و جزئیات سفارش"}
       </DialogDescription>
       {!order && !error && <p className="order-loading" role="status">داریم وضعیت سفارشت رو می‌گیریم…</p>}
@@ -114,14 +119,17 @@ export function OrderDialog({ id, initial, member, onBack, onRestore }: {
       }}>بررسی دوباره</Button>}
       {order && (
         <>
-          <KitchenPass order={order} />
+          <KitchenPass order={order} preparing={preparing} />
           <ol className="order-stages" aria-label="مراحل سفارش">
             <li data-done="true"><ClipboardList size={17} aria-hidden="true" /> ثبت سفارش</li>
             <li data-done={paid} aria-current={paid ? undefined : "step"}>
               {paid ? <Check size={17} aria-hidden="true" /> : <CreditCard size={17} aria-hidden="true" />}
               {paid ? "پرداخت شد" : "در انتظار پرداخت"}
             </li>
-            <li data-done={paid} aria-current={paid ? "step" : undefined}><ChefHat size={17} aria-hidden="true" /> صف آشپزخانه</li>
+            <li data-done={paid} aria-current={paid ? "step" : undefined}>
+              {paid && !preparing ? <ReceiptText size={17} aria-hidden="true" /> : <ChefHat size={17} aria-hidden="true" />}
+              {paid && !preparing ? "رسید ذخیره شد" : "صف آشپزخانه"}
+            </li>
           </ol>
           {order.issue && <p className="checkout-notice" role="status">{paymentNotes[order.issue]}</p>}
           <div className="order-actions">

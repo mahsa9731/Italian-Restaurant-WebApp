@@ -1484,6 +1484,7 @@
 .account-order:focus-visible, .receipt-details summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .last-order { margin-block-start: .8rem; min-block-size: 2.75rem; }
 .order-dialog.menu-dialog { width: min(41rem, calc(100% - 1.5rem)); }
+.order-dialog .dialog-heading:focus { outline: none; }
 .order-loading { margin-block: 1rem; }
 .kitchen-pass {
   position: relative;
@@ -1547,14 +1548,16 @@
   background: radial-gradient(ellipse at 50% 88%, #bf6632b5, #9c4a2800 63%);
   opacity: .45;
 }
-.kitchen-pass[data-paid="true"] .kitchen-halo { opacity: 1; }
+.kitchen-pass[data-preparing="true"] .kitchen-halo { opacity: 1; }
 .kitchen-dish {
   position: absolute;
-  inset: 11% 1% 0;
-  inline-size: 98%;
-  block-size: 89%;
-  object-fit: contain;
-  filter: drop-shadow(0 .55rem .6rem #080503d9);
+  inset: auto 16% 5%;
+  inline-size: 68%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 .45rem .7rem #080503d9;
+  mask-image: radial-gradient(circle, #000 65%, transparent 72%);
 }
 .kitchen-flame {
   position: absolute;
@@ -1571,7 +1574,7 @@
   color: #ffd69a;
 }
 .kitchen-steam { position: absolute; inset: 0; pointer-events: none; display: none; }
-.kitchen-pass[data-paid="true"] .kitchen-steam { display: block; }
+.kitchen-pass[data-preparing="true"] .kitchen-steam { display: block; }
 .kitchen-steam span {
   position: absolute;
   inset: 34% auto auto 34%;

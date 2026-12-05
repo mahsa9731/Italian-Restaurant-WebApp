@@ -412,6 +412,7 @@ export function Menu() {
           )}
 
           {dialog?.kind === "order" && <OrderDialog key={dialog.id} id={dialog.id}
+            fresh={Boolean(dialog.fresh)}
             initial={dialog.fresh && checkout.currentOrder?.order_id === dialog.id ? checkout.currentOrder : null}
             member={dialog.from === "account" || Boolean(checkout.account?.signedIn)}
             onBack={() => {
