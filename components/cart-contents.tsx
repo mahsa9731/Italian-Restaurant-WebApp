@@ -28,6 +28,7 @@ export function CartContents({
   const { account, appliedDiscount, notice, busy, quoteBusy } = checkout;
   const isMember = account?.signedIn;
   const lastOrder = checkout.lastOrderId;
+  const savedCode = checkout.discountCode;
 
   return (
     <>
@@ -95,13 +96,14 @@ export function CartContents({
           </div>
           {isMember ? (
             <div className="cart-offers">
-              <WelcomeCard key={account.scope} onUse={appliedDiscount || busy || quoteBusy ? undefined : (offer) => {
+              <WelcomeCard key={account.scope + "/" + (appliedDiscount?.code ?? "")}
+                onUse={savedCode || busy || quoteBusy ? undefined : (offer) => {
                 setCode(offer);
                 void checkout.applyDiscount(offer);
               }} />
               <form className="cart-discount" onSubmit={(event) => {
                 event.preventDefault();
-                void checkout.applyDiscount(code);
+                void checkout.applyDiscount(savedCode || code);
               }}>
                 <label htmlFor="cart-discount-code">کد تخفیف</label>
                 <div className="cart-discount-actions">
@@ -111,22 +113,26 @@ export function CartContents({
                     autoComplete="off"
                     spellCheck={false}
                     maxLength={32}
-                    value={appliedDiscount?.code ?? code}
+                    value={savedCode || code}
                     onChange={(event) => setCode(event.target.value)}
-                    readOnly={Boolean(appliedDiscount)}
+                    readOnly={Boolean(savedCode)}
                   />
-                  {appliedDiscount ? (
-                    <Button type="button" variant="outline" disabled={busy} onClick={() => {
+                  {appliedDiscount || checkout.discountCartChanged ? (
+                    <Button type="button" variant="outline" disabled={busy || quoteBusy} onClick={() => {
                       setCode("");
                       checkout.clearDiscount();
                     }}>حذف کد</Button>
                   ) : (
-                    <Button type="submit" variant="outline" disabled={busy || quoteBusy || !code.trim()}>
-                      {quoteBusy ? "در حال بررسی…" : "اعمال کد"}
+                    <Button type="submit" variant="outline" disabled={busy || quoteBusy || !(savedCode || code.trim())}>
+                      {quoteBusy ? "در حال بررسی…" : savedCode ? "بررسی دوباره" : "اعمال کد"}
                     </Button>
                   )}
                 </div>
-                {checkout.discountCode && !appliedDiscount && (
+                {!savedCode && <p className="text-sm">با اعمال کد، تخفیف فقط برای همین ترکیب سبد ثبت می‌شه و کد منقضی می‌شه.</p>}
+                {checkout.discountCartChanged && <p className="text-sm" role="status">
+                  تخفیف برای ترکیب قبلی سبد ثبت شده. سبد رو به حالت قبل برگردون یا کد رو حذف کن.
+                </p>}
+                {savedCode && !appliedDiscount && !checkout.discountCartChanged && (
                   <Button type="button" variant="ghost" disabled={busy || quoteBusy} onClick={() => {
                     setCode("");
                     checkout.clearDiscount();
@@ -138,6 +144,7 @@ export function CartContents({
                     <div><dt>مبلغ قابل پرداخت</dt><dd><Price value={appliedDiscount.total_toman} /></dd></div>
                   </dl>
                 )}
+                {appliedDiscount && <p className="text-sm">کد مصرف شد و تخفیف برای همین سفارش محفوظ است.</p>}
               </form>
             </div>
           ) : (
@@ -148,7 +155,7 @@ export function CartContents({
               </Button>
             </div>
           )}
-          <Button className="cart-checkout" type="button" disabled={busy || quoteBusy} onClick={checkout.finish}>
+          <Button className="cart-checkout" type="button" disabled={busy || quoteBusy || Boolean(isMember && savedCode && !appliedDiscount)} onClick={checkout.finish}>
             <CreditCard size={19} aria-hidden="true" />
             {busy ? "داریم سفارشت رو ثبت می‌کنیم…" : isMember ? "نهایی کردن و پرداخت" : "ثبت و پرداخت سفارش مهمان"}
           </Button>

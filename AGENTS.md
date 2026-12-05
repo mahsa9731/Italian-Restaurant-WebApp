@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep a single Persian RTL menu and preserve compatibility with historical restaurant IDs in receipts and saved carts. Preserve responsive navigation, reduced-motion support, and matching Giulia portraits and taste guides when editing the catalog.
 - Keep the Next.js static export and the Cloudflare Worker API working together. Validate pricing, discounts, payment status, and order ownership in the Worker. Keep guest ordering available and limit discounts to authenticated accounts.
 - Use the app’s own username and password flow. Keep password verification and session ownership in the Worker.
-- Store receipt details at registration, remove only submitted quantities from the cart, and enforce welcome eligibility against verified payments. Keep account order history scoped to the owner.
+- Store receipt details at registration, remove only submitted quantities from the cart, and enforce welcome eligibility against verified payments. Keep account order history scoped to the owner. Consume discount codes atomically at application and bind each to one checkout request.
 - Keep the approved Forno a Legna logo and shared brand names in sync across navigation, receipts, and page metadata.
 - Use labeled, action-specific icons and visible keyboard focus for compact controls. Preserve link and button semantics.
 - Apply schema updates through Drizzle migrations. Store deployment credentials in runtime secrets. Keep the English README in sync when setup or API behavior changes.

@@ -56,3 +56,16 @@ export const discountCodes = sqliteTable("discount_codes", {
 }, (table) => [
   check("discount_percent_range", sql`${table.percent} BETWEEN 1 AND 99`),
 ]);
+
+export const discountApplications = sqliteTable("discount_applications", {
+  code: text("code").primaryKey().notNull(),
+  ownerId: text("owner_id").notNull(),
+  requestId: text("request_id").notNull(),
+  cartHash: text("cart_hash"),
+  subtotalToman: integer("subtotal_toman").notNull(),
+  discountToman: integer("discount_toman").notNull(),
+  welcomeSlot: integer("welcome_slot"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  unique("discount_applications_owner_request").on(table.ownerId, table.requestId),
+]);

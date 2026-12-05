@@ -29,6 +29,13 @@
       "when": 1796475720217,
       "tag": "0003_customer_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796506307830,
+      "tag": "0004_single_use_discounts",
+      "breakpoints": true
     }
   ]
 }

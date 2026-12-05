@@ -56,7 +56,7 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 3. When registration succeeds, the app removes the submitted quantities from the cart and opens the receipt. The receipt is available for payment retries and shows the payment step until the Worker verifies a charge with Zarinpal.
 4. Signed-in customers can open orders and receipts from their account. New receipts retain the purchase-time item names, options, unit prices, and totals so catalog edits do not change them.
 
-Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Forno a Legna to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
+Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Forno a Legna to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. Every code expires globally when applied. The discount stays available for the original account, cart, and checkout request, including after a page reload or request retry. Removing a discount keeps its code expired. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
 
 | API route | Purpose |
 | --- | --- |
@@ -67,7 +67,7 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 | `POST /api/account/logout` | Revoke the current account session and return to guest checkout |
 | `GET /api/account/orders` | List the signed-in customer’s orders with cursor pagination |
 | `GET /api/account/welcome` | Get the current welcome offer for the signed-in customer |
-| `POST /api/discounts/quote` | Validate a code and preview the total for a signed-in customer |
+| `POST /api/discounts/quote` | Consume a code and bind the discounted total to a signed-in customer’s cart and request ID |
 | `POST /api/orders` | Submit a guest or account order and receive a payment link when payments are enabled |
 | `GET /api/orders/:id` | Read an order as its owner or from the original guest browser |
 | `POST /api/orders/:id/retry` | Resume payment for an existing order as its owner |

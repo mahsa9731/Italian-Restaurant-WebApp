@@ -2,8 +2,9 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { restaurantName } from "../lib/brand";
 import { cartLineKey, cartLinePrice, restoreCart, type CartLine } from "../lib/menu";
 import { accountAction } from "./accounts";
-import { checkoutIdentity, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
+import { checkoutIdentity, digest, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
 import { welcomeLimit } from "../lib/order";
+import { applyCode, codeWasUsed, findApplication } from "./discounts";
 import { describeLines, orderHistory, paidCount, receipt, welcomeOffer, type Order } from "./order-receipts";
 
 export type CheckoutEnv = { DB: D1Database; ZARINPAL_MERCHANT_ID?: string };
@@ -32,25 +33,8 @@ function normalizeLines(value: unknown): CartLine[] | null {
   return lines.sort((a, b) => cartLineKey(a).localeCompare(cartLineKey(b)));
 }
 
-async function priceCart(db: D1Database, lines: CartLine[], code: string | null, member: string | null) {
-  const subtotal = lines.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
-  let percent = 0;
-  let welcomeSlot: number | null = null;
-  if (code && member) {
-    if (/^MIZ-[0-9A-F]{12}$/.test(code)) {
-      const offer = await welcomeOffer(db, member);
-      if (offer?.code !== code) return null;
-      percent = offer.percent;
-      welcomeSlot = offer.purchase;
-    } else {
-      const offer = await db.prepare("SELECT percent FROM discount_codes WHERE code = ? AND enabled = 1")
-        .bind(code).first<{ percent: number }>();
-      if (!offer || !Number.isInteger(offer.percent) || offer.percent < 1 || offer.percent > 99) return null;
-      percent = offer.percent;
-    }
-  }
-  const discount = Math.floor(subtotal * percent / 100);
-  return { quote: { code, subtotal_toman: subtotal, discount_toman: discount, total_toman: subtotal - discount }, welcomeSlot };
+function cartSubtotal(lines: CartLine[]) {
+  return lines.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
 }
 
 async function gateway(
@@ -82,19 +66,29 @@ async function createOrder(
     .bind(owner, requestId).first<Order>();
   let order = await findOrder();
   if (!order) {
-    const price = await priceCart(env.DB, lines, code, member);
-    if (!price) return json({ error: "discount_invalid" }, 422);
-    const { quote, welcomeSlot } = price;
-    if (code && expectedTotal !== quote.total_toman) return json({ error: "discount_changed" }, 409);
+    const application = code ? await findApplication(env.DB, owner, requestId) : null;
+    if (code && (!application || application.code !== code)) {
+      return await codeWasUsed(env.DB, code)
+        ? json({ error: "discount_used" }, 409) : json({ error: "discount_apply_required" }, 422);
+    }
+    const subtotal = cartSubtotal(lines);
+    const discount = application?.discount_toman ?? 0;
+    const total = subtotal - discount;
+    if (application) {
+      if (application.cart_hash !== await digest(serialized)) return json({ error: "discount_cart_changed" }, 409);
+      if (application.subtotal_toman !== subtotal || expectedTotal !== total) return json({ error: "discount_changed" }, 409);
+    }
     await env.DB.prepare(
       "INSERT INTO orders (id, owner_id, request_id, lines_json, receipt_json, total_toman, discount_code, " +
-      "discount_toman, welcome_slot, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) " +
+      "discount_toman, welcome_slot, status, created_at, updated_at) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ? WHERE ? IS NOT NULL OR NOT EXISTS " +
+      "(SELECT 1 FROM discount_applications WHERE owner_id = ? AND request_id = ?) " +
       "ON CONFLICT(owner_id, request_id) DO NOTHING",
     ).bind(crypto.randomUUID(), owner, requestId, serialized, JSON.stringify(describeLines(lines, true)),
-      quote.total_toman, code, quote.discount_toman, welcomeSlot, now, now).run();
+      total, code, discount, application?.welcome_slot ?? null, now, now, code, owner, requestId).run();
     order = await findOrder();
   }
-  if (!order) throw new Error("Order unavailable after insert");
+  if (!order) return json({ error: "discount_cart_changed" }, 409);
   if (order.lines_json !== serialized || order.discount_code !== code) return json({ error: "cart_changed" }, 409);
   if (code && expectedTotal !== order.total_toman) return json({ error: "discount_changed" }, 409);
   return startPayment(env, url, order, member);
@@ -167,15 +161,15 @@ async function submitCart(
     return json({ error: "discount_invalid" }, 422);
   }
   if (code && !identity.member) return json({ error: "discount_sign_in" }, 403);
-  if (quote) {
-    const price = await priceCart(env.DB, lines, code, identity.member);
-    return price ? json(price.quote) : json({ error: "discount_invalid" }, 422);
+  const requestId = body?.request_id;
+  if (typeof requestId !== "string" || !uuid.test(requestId)) return json({ error: "cart" }, 400);
+  if (quote && code && identity.member) {
+    const result = await applyCode(env.DB, identity.member, requestId, code, JSON.stringify(lines), cartSubtotal(lines));
+    return result.quote ? json(result.quote) : json({ error: result.error }, result.status);
   }
 
   const owner = identity.member ?? identity.guest;
   if (!owner) return json({ error: "guest_session_required" }, 401);
-  const requestId = body?.request_id;
-  if (typeof requestId !== "string" || !uuid.test(requestId)) return json({ error: "cart" }, 400);
   return createOrder(env, url, owner, requestId, lines, code, body?.expected_total_toman, identity.member);
 }
 
@@ -217,6 +211,7 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
     if (url.pathname === "/api/payment/return" && request.method === "GET") return await paymentReturn(url, env);
     if (url.pathname === "/api/checkout" && request.method === "GET") {
       await env.DB.prepare("SELECT id, receipt_json, welcome_slot FROM orders LIMIT 0").all();
+      await env.DB.prepare("SELECT code FROM discount_applications LIMIT 0").all();
       return json({ ready: true, payments_enabled: Boolean(env.ZARINPAL_MERCHANT_ID) });
     }
 
@@ -231,6 +226,7 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
         return await accountAction(request, env.DB, identity, action);
       }
       if (url.pathname === "/api/orders" || url.pathname === "/api/discounts/quote") {
+        if (url.pathname === "/api/discounts/quote" && origin !== url.origin) return json({ error: "origin" }, 403);
         return await submitCart(request, env, url, identity);
       }
     }
@@ -238,7 +234,10 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
       if (request.method !== "GET") return json({ error: "route" }, 404);
       const { member } = await checkoutIdentity(request, env.DB);
       if (!member) return json({ error: "order_session_required" }, 401);
-      if (url.pathname.endsWith("/welcome")) return json({ offer: await welcomeOffer(env.DB, member) });
+      if (url.pathname.endsWith("/welcome")) {
+        const offer = await welcomeOffer(env.DB, member);
+        return json({ offer: offer && !(await codeWasUsed(env.DB, offer.code)) ? offer : null });
+      }
       const page = await orderHistory(env.DB, member, url.searchParams.get("before"));
       return page ? json(page) : json({ error: "cursor" }, 400);
     }
