@@ -387,7 +387,6 @@ const traditionalDishes = [
   ...italianDrinks.map(({ id: dishId, price }) => ({ dishId, price })),
 ] as const;
 
-export const restaurantName = "میز ایتالیایی";
 export const restaurantId = "roma";
 
 export const restaurantMenu = [

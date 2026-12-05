@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { dishes, formatNumber, restaurantName, type CartLine } from "@/lib/menu";
+import { restaurantName } from "@/lib/brand";
+import { dishes, formatNumber, type CartLine } from "@/lib/menu";
 import type { SubmittedOrder } from "@/lib/order";
 import { Price } from "./price";
 
@@ -40,6 +41,7 @@ function KitchenPass({ order, preparing }: { order: SubmittedOrder; preparing: b
         animate={{ opacity: 1, y: 0, rotate: -2 }} transition={{ type: "spring", stiffness: 200, damping: 23, delay: .12 }}>
         <div className="kitchen-ticket-pin" aria-hidden="true" />
         <span className="kitchen-ticket-brand"><ReceiptText size={16} aria-hidden="true" /> فیش آشپزخانه</span>
+        <small className="kitchen-ticket-restaurant">{restaurantName}</small>
         <strong>{preparing ? "در صف آماده‌سازی" : paid ? "پرداخت تأیید شد" : "در انتظار پرداخت"}</strong>
         <span>{formatNumber(items)} آیتم در سفارش</span>
         <bdi dir="ltr">#{order.order_id.slice(0, 8).toUpperCase()}</bdi>

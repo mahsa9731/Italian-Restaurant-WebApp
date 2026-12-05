@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { History, ReceiptText, TicketPercent } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { restaurantName } from "@/lib/brand";
 import { formatNumber } from "@/lib/menu";
 import type { OrderReceipt, WelcomeOffer } from "@/lib/order";
 import { Price } from "./price";
@@ -54,7 +55,7 @@ export function AccountOrders({ onOrder }: { onOrder: (id: string) => void }) {
             <button type="button" className="account-order" onClick={() => onOrder(order.order_id)}>
               <ReceiptText size={18} aria-hidden="true" />
               <span>
-                <strong>{order.lines[0]?.dish ?? "سفارش میز ایتالیایی"}{order.lines.length > 1
+                <strong>{order.lines[0]?.dish ?? "سفارش " + restaurantName}{order.lines.length > 1
                   ? " و " + formatNumber(order.lines.length - 1) + " مورد دیگر" : ""}</strong>
                 <span>{orderDate.format(order.created_at)} · {paid ? "پرداخت‌شده" : "در انتظار پرداخت"}</span>
               </span>

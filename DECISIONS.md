@@ -1,6 +1,6 @@
 # Project decisions
 
-This log records choices that shape Italian Table. When a decision changes, record the new choice, its reason, and which earlier entry it replaces.
+This log records choices that shape Forno a Legna. When a decision changes, record the new choice, its reason, and which earlier entry it replaces.
 
 ## Accepted decisions
 
@@ -24,6 +24,7 @@ This log records choices that shape Italian Table. When a decision changes, reco
 | D16 | First three purchases | Offer 10% with an account-specific code for each of the first three paid purchases. A verified payment advances the purchase number. Use one live payment at a time for an account during these purchases so concurrent checkout cannot use the same benefit twice. A pending order can resume payment from its receipt. |
 | D17 | Kitchen receipt | Show an animated kitchen ticket and order photo after registration. Show the payment step until the gateway verifies the charge. A verified order enters the preparation queue. Paid receipts reopened from history show the confirmed payment. The graphic respects reduced-motion settings. |
 | D18 | Single restaurant and order tracking | Use Italian Table as the single restaurant, with the full catalog and the original default menu prices. Replace restaurant selection with order tracking, including recent receipts, lookup by order ID under the existing ownership check, and member history. Merge existing browser cart variants under the default restaurant ID and preserve historical receipts. |
+| D19 | Restaurant identity | The approved brand is Forno a Legna (فورنو آ لِنیا), with an illustrated emblem, a classic FORNO wordmark, and a handwritten A Legna signature. Apply it in the header, footer, favicon, and share metadata, and use the shared brand name in new receipts and account copy. Keep the existing domain and historical receipt records. This updates the name recorded in D18. |
 
 ## Decisions still open
 

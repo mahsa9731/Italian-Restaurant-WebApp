@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { restaurantName } from "../lib/brand";
 import { cartLineKey, cartLinePrice, restoreCart, type CartLine } from "../lib/menu";
 import { accountAction } from "./accounts";
 import { checkoutIdentity, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
@@ -128,7 +129,7 @@ async function startPayment(env: CheckoutEnv, url: URL, order: Order, member: st
     callback.searchParams.set("order", order.id);
     const result = await gateway(env, "request", order, {
       callback_url: callback.href,
-      description: "میز ایتالیایی · سفارش " + order.id,
+      description: restaurantName + " · سفارش " + order.id,
       currency: "IRR",
     });
     if (result?.code !== 100 || !result.authority || !authorityPattern.test(result.authority)) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { MapPin, Utensils } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 
 import { AccountDialog } from "@/components/account-dialog";
@@ -20,9 +20,10 @@ import { ItalyExplorer } from "@/components/italy-explorer";
 import { StoryDialog } from "@/components/story-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurantId, restaurantMenu, restaurantName, toppings,
+  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurantId, restaurantMenu, toppings,
   type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
+import { brandLogo, restaurantName } from "@/lib/brand";
 import { editCart, useCart } from "@/lib/cart-storage";
 import { useCheckout } from "@/lib/use-checkout";
 
@@ -337,8 +338,8 @@ export function Menu() {
             </main>
 
             <footer className="site-footer frame">
-              <Utensils size={15} aria-hidden="true" />
-              <span>میز ایتالیایی</span>
+              <img src={brandLogo.src} width={brandLogo.width} height={brandLogo.height} alt="" loading="lazy" />
+              <span>{restaurantName}</span>
               <span className="footer-note">منوی نمونه</span>
             </footer>
           </div>

@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { archivedRestaurantNames, cartLinePrice, dishes, restaurantName, toppings, type CartLine } from "../lib/menu";
+import { restaurantName } from "../lib/brand";
+import { archivedRestaurantNames, cartLinePrice, dishes, toppings, type CartLine } from "../lib/menu";
 import { welcomeLimit, welcomePercent, type OrderReceipt, type ReceiptLine, type WelcomeOffer } from "../lib/order";
 import { digest, uuid } from "./identity";
 

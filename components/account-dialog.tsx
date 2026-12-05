@@ -3,6 +3,7 @@ import { ArrowRight, LogIn, LogOut, UserRoundPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { restaurantName } from "@/lib/brand";
 import type { AccountAction, OrderAccount } from "@/lib/use-checkout";
 import { AccountOrders, WelcomeCard } from "./account-orders";
 
@@ -55,7 +56,7 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
   return (
     <>
       <DialogTitle ref={title} data-account-title tabIndex={-1} className="dialog-heading">
-        {account?.signedIn ? "حساب میز ایتالیایی" : registering ? "ساخت حساب میز ایتالیایی" : "ورود به میز ایتالیایی"}
+        {(account?.signedIn ? "حساب " : registering ? "ساخت حساب " : "ورود به ") + restaurantName}
       </DialogTitle>
       <DialogDescription className="dialog-description">
         {account?.signedIn

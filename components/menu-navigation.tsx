@@ -1,6 +1,7 @@
-import { ArrowDownToLine, BookOpen, Compass, ReceiptText, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
+import { ArrowDownToLine, BookOpen, Compass, ReceiptText, Search, ShoppingBag, SlidersHorizontal, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { brandLogo, restaurantName } from "@/lib/brand";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
 
 export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
@@ -36,9 +37,13 @@ export function MenuHeader({
   return (
     <header className="site-header">
       <div className="frame header-content">
-        <a className="brand" href="#menu">
-          <Utensils size={18} strokeWidth={1.7} aria-hidden="true" />
-          <span>میز ایتالیایی</span>
+        <a className="brand" href="#menu" aria-label={restaurantName + "، منوی رستوران"}>
+          <span className="brand-emblem" aria-hidden="true">
+            <img src={brandLogo.src} width={brandLogo.width} height={brandLogo.height} alt="" />
+          </span>
+          <span className="brand-wordmark" aria-hidden="true">
+            <img src={brandLogo.src} width={brandLogo.width} height={brandLogo.height} alt="" />
+          </span>
         </a>
         <DishNavigation dishes={dishes} className="dish-switcher header-dishes" />
         <div className="header-actions">

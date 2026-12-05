@@ -1,11 +1,11 @@
-# Italian Table
+# Forno a Legna
 
-A Persian-language menu and ordering app for **Italian Table**, a single Italian restaurant. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
+A Persian-language menu and ordering app for **Forno a Legna**, a single Italian restaurant. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
 
 [Open the live demo](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/) · [Explore the drinks menu](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/#category-drinks)
 
 <p align="center">
-  <img src="public/images/alfredo-hero.webp" alt="Fettuccine Alfredo from the Italian Table menu" width="520">
+  <img src="public/images/brand/forno-a-legna.webp" alt="Forno a Legna logo" width="190">
 </p>
 
 ## Features
@@ -56,7 +56,7 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 3. When registration succeeds, the app removes the submitted quantities from the cart and opens the receipt. The receipt is available for payment retries and shows the payment step until the Worker verifies a charge with Zarinpal.
 4. Signed-in customers can open orders and receipts from their account. New receipts retain the purchase-time item names, options, unit prices, and totals so catalog edits do not change them.
 
-Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Italian Table to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
+Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Forno a Legna to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
 
 | API route | Purpose |
 | --- | --- |
