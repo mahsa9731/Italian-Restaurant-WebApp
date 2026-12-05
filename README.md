@@ -52,9 +52,10 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 
 1. The browser keeps cart selections in `localStorage` until checkout.
 2. On submission, the Worker validates add-ons, calculates the total from the catalog, and stores the order in D1 with an `order_id`. Retrying with the same request ID reuses the order.
-3. When the gateway is configured, the user goes to Zarinpal. The Worker verifies the payment on the server when the user returns. After verification succeeds, the app removes the purchased items from the cart.
+3. When registration succeeds, the app removes the submitted quantities from the cart and opens the receipt. The receipt is available for payment retries and shows the payment step until the Worker verifies a charge with Zarinpal.
+4. Signed-in customers can open orders and receipts from their account. New receipts retain the purchase-time item names, options, unit prices, and totals so catalog edits do not change them.
 
-Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Italian Table to use discount codes. The Worker calculates discounts from the configured codes in D1. The demo ships without active codes.
+Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Italian Table to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
 
 | API route | Purpose |
 | --- | --- |
@@ -63,9 +64,12 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 | `POST /api/account/register` | Create a local account and start a session |
 | `POST /api/account/login` | Start a session with existing credentials |
 | `POST /api/account/logout` | Revoke the current account session and return to guest checkout |
+| `GET /api/account/orders` | List the signed-in customer’s orders with cursor pagination |
+| `GET /api/account/welcome` | Get the current welcome offer for the signed-in customer |
 | `POST /api/discounts/quote` | Validate a code and preview the total for a signed-in customer |
 | `POST /api/orders` | Submit a guest or account order and receive a payment link when payments are enabled |
 | `GET /api/orders/:id` | Read an order as its owner or from the original guest browser |
+| `POST /api/orders/:id/retry` | Resume payment for an existing order as its owner |
 | `GET /api/payment/return` | Verify payment on the server and redirect back to the menu |
 
 The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). The Worker stores salted Argon2id password hashes and hashed session tokens. Browser sessions use Secure, HttpOnly cookies. Customers who used the previous sign-in flow create a new local account. Legacy account and order records remain in D1 under their original owner IDs.

@@ -77,8 +77,9 @@ export function editCart(change: (lines: CartLine[]) => CartLine[]) {
   return update((current) => ({ ...current, lines: change(current.lines) }));
 }
 
-export function removePaidItems(orderId: string, purchased: CartLine[]) {
-  const quantities = new Map(purchased.map((line) => [cartLineKey(line), line.quantity]));
+export function removeSubmittedItems(orderId: string, submitted: CartLine[]) {
+  // Reuse the existing order ledger, including IDs cleared by the previous payment callback.
+  const quantities = new Map(submitted.map((line) => [cartLineKey(line), line.quantity]));
   return update((current) => {
     if (current.paidOrders.includes(orderId)) return current;
     const lines = current.lines.flatMap((line) => {

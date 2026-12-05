@@ -11,6 +11,7 @@ import { CategoryBackdrop } from "@/components/category-backdrop";
 import { MenuControls } from "@/components/menu-controls";
 import { DishCustomizer } from "@/components/dish-customizer";
 import { DishPhoto } from "@/components/dish-photo";
+import { OrderDialog } from "@/components/order-dialog";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { DishCard } from "@/components/dish-card";
@@ -20,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurants, toppings,
-  type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
+  type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
 import { editCart, useCart } from "@/lib/cart-storage";
 import { useCheckout } from "@/lib/use-checkout";
@@ -29,6 +30,7 @@ type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
   | { kind: "cart" | "restaurants" | "search" }
   | { kind: "account"; fromCart?: boolean }
+  | { kind: "order"; id: string; from: "cart" | "account"; fresh?: boolean }
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
   | { kind: "story"; dishId: Dish["id"] };
 
@@ -96,8 +98,8 @@ export function Menu() {
       : "";
 
   useEffect(() => {
-    if (checkout.returnFromPayment) setDialog({ kind: "cart" });
-  }, [checkout.returnFromPayment]);
+    if (checkout.openedOrder) setDialog({ kind: "order", id: checkout.openedOrder, from: "cart", fresh: true });
+  }, [checkout.openedOrder]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -157,6 +159,19 @@ export function Menu() {
     setCategoryId(id);
     setPreference("all");
     window.history.pushState(window.history.state, "", "#category-" + id);
+  }
+
+  function restoreOrderItems(items: CartLine[]) {
+    void editCart((current) => {
+      const byKey = new Map(current.map((line) => [cartLineKey(line), line]));
+      for (const item of items) {
+        const key = cartLineKey(item);
+        byKey.set(key, { ...item, quantity: (byKey.get(key)?.quantity ?? 0) + item.quantity });
+      }
+      return [...byKey.values()];
+    });
+    setDialog({ kind: "cart" });
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
   }
 
   function returnToCart() {
@@ -367,7 +382,8 @@ export function Menu() {
 
         <DialogContent
           className={customization ? "menu-dialog menu-theme customize-dialog"
-            : storyDish ? "menu-dialog menu-theme story-dialog" : "menu-dialog menu-theme"}
+            : storyDish ? "menu-dialog menu-theme story-dialog"
+            : dialog?.kind === "order" ? "menu-dialog menu-theme order-dialog" : "menu-dialog menu-theme"}
           data-category={customizedDish?.category ?? storyDish?.category ?? categoryId}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -391,8 +407,24 @@ export function Menu() {
               onAction={checkout.changeAccount}
               onBack={dialog.fromCart ? returnToCart : undefined}
               onSignedIn={dialog.fromCart ? returnToCart : undefined}
+              onOrder={(id) => setDialog({ kind: "order", id, from: "account" })}
             />
           )}
+
+          {dialog?.kind === "order" && <OrderDialog key={dialog.id} id={dialog.id}
+            initial={dialog.fresh && checkout.currentOrder?.order_id === dialog.id ? checkout.currentOrder : null}
+            member={dialog.from === "account" || Boolean(checkout.account?.signedIn)}
+            onBack={() => {
+              if (dialog.from === "account" || checkout.account?.signedIn) {
+                setDialog({ kind: "account" });
+                window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-account-title]")?.focus({ preventScroll: true }));
+              } else {
+                setDialog({ kind: "cart" });
+                window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
+              }
+            }}
+            onRestore={restoreOrderItems}
+          />}
 
           {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
 
@@ -443,6 +475,7 @@ export function Menu() {
               onQuantityChange={updateQuantity}
               checkout={checkout}
               onSignIn={() => setDialog({ kind: "account", fromCart: true })}
+              onOrder={(id) => setDialog({ kind: "order", id, from: "cart" })}
             />
           )}
         </DialogContent>

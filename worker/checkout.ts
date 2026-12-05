@@ -2,18 +2,10 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { cartLineKey, cartLinePrice, restoreCart, type CartLine } from "../lib/menu";
 import { accountAction } from "./accounts";
 import { checkoutIdentity, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
+import { welcomeLimit } from "../lib/order";
+import { describeLines, orderHistory, paidCount, receipt, welcomeOffer, type Order } from "./order-receipts";
 
 export type CheckoutEnv = { DB: D1Database; ZARINPAL_MERCHANT_ID?: string };
-
-type Order = {
-  id: string;
-  lines_json: string;
-  total_toman: number;
-  discount_code: string | null;
-  discount_toman: number;
-  status: "pending" | "requesting" | "awaiting_payment" | "paid";
-  authority: string | null;
-};
 
 const discountPattern = /^[A-Z0-9][A-Z0-9-]{2,31}$/;
 const authorityPattern = /^[a-zA-Z0-9]{36}$/;
@@ -39,16 +31,25 @@ function normalizeLines(value: unknown): CartLine[] | null {
   return lines.sort((a, b) => cartLineKey(a).localeCompare(cartLineKey(b)));
 }
 
-async function priceCart(db: D1Database, lines: CartLine[], code: string | null) {
+async function priceCart(db: D1Database, lines: CartLine[], code: string | null, member: string | null) {
   const subtotal = lines.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
-  let discount = 0;
-  if (code) {
-    const offer = await db.prepare("SELECT percent FROM discount_codes WHERE code = ? AND enabled = 1")
-      .bind(code).first<{ percent: number }>();
-    if (!offer || !Number.isInteger(offer.percent) || offer.percent < 1 || offer.percent > 99) return null;
-    discount = Math.floor(subtotal * offer.percent / 100);
+  let percent = 0;
+  let welcomeSlot: number | null = null;
+  if (code && member) {
+    if (/^MIZ-[0-9A-F]{12}$/.test(code)) {
+      const offer = await welcomeOffer(db, member);
+      if (offer?.code !== code) return null;
+      percent = offer.percent;
+      welcomeSlot = offer.purchase;
+    } else {
+      const offer = await db.prepare("SELECT percent FROM discount_codes WHERE code = ? AND enabled = 1")
+        .bind(code).first<{ percent: number }>();
+      if (!offer || !Number.isInteger(offer.percent) || offer.percent < 1 || offer.percent > 99) return null;
+      percent = offer.percent;
+    }
   }
-  return { code, subtotal_toman: subtotal, discount_toman: discount, total_toman: subtotal - discount };
+  const discount = Math.floor(subtotal * percent / 100);
+  return { quote: { code, subtotal_toman: subtotal, discount_toman: discount, total_toman: subtotal - discount }, welcomeSlot };
 }
 
 async function gateway(
@@ -66,21 +67,13 @@ async function gateway(
 }
 
 function orderResponse(order: Order, issue?: string) {
-  return json({
-    order_id: order.id,
-    status: order.status,
-    total_toman: order.total_toman,
-    discount_toman: order.discount_toman,
-    checkout_url: order.status === "awaiting_payment" && order.authority
-      ? "https://www.zarinpal.com/pg/StartPay/" + order.authority : null,
-    ...(order.status === "paid" ? { purchased: JSON.parse(order.lines_json) } : {}),
-    issue,
-  });
+  const items = JSON.parse(order.lines_json);
+  return json({ ...receipt(order, issue), items, ...(order.status === "paid" ? { purchased: items } : {}) });
 }
 
 async function createOrder(
   env: CheckoutEnv, url: URL, owner: string, requestId: string,
-  lines: CartLine[], code: string | null, expectedTotal: unknown,
+  lines: CartLine[], code: string | null, expectedTotal: unknown, member: string | null,
 ) {
   const serialized = JSON.stringify(lines);
   const now = Date.now();
@@ -88,29 +81,46 @@ async function createOrder(
     .bind(owner, requestId).first<Order>();
   let order = await findOrder();
   if (!order) {
-    const price = await priceCart(env.DB, lines, code);
+    const price = await priceCart(env.DB, lines, code, member);
     if (!price) return json({ error: "discount_invalid" }, 422);
-    if (code && expectedTotal !== price.total_toman) return json({ error: "discount_changed" }, 409);
+    const { quote, welcomeSlot } = price;
+    if (code && expectedTotal !== quote.total_toman) return json({ error: "discount_changed" }, 409);
     await env.DB.prepare(
-      "INSERT INTO orders (id, owner_id, request_id, lines_json, total_toman, discount_code, discount_toman, status, created_at, updated_at) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(owner_id, request_id) DO NOTHING",
-    ).bind(crypto.randomUUID(), owner, requestId, serialized, price.total_toman, code, price.discount_toman, now, now).run();
+      "INSERT INTO orders (id, owner_id, request_id, lines_json, receipt_json, total_toman, discount_code, " +
+      "discount_toman, welcome_slot, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?) " +
+      "ON CONFLICT(owner_id, request_id) DO NOTHING",
+    ).bind(crypto.randomUUID(), owner, requestId, serialized, JSON.stringify(describeLines(lines, true)),
+      quote.total_toman, code, quote.discount_toman, welcomeSlot, now, now).run();
     order = await findOrder();
   }
   if (!order) throw new Error("Order unavailable after insert");
   if (order.lines_json !== serialized || order.discount_code !== code) return json({ error: "cart_changed" }, 409);
   if (code && expectedTotal !== order.total_toman) return json({ error: "discount_changed" }, 409);
+  return startPayment(env, url, order, member);
+}
+
+async function startPayment(env: CheckoutEnv, url: URL, order: Order, member: string | null) {
   if (order.status === "paid" || order.status === "awaiting_payment") return orderResponse(order);
   if (!env.ZARINPAL_MERCHANT_ID) return orderResponse(order, "gateway_unconfigured");
 
-  // A single request owns the gateway call. An interrupted request can be retried.
+  const now = Date.now();
+  const stale = now - 30_000;
+  // Serialize early payments per account so another transaction cannot spend the same welcome slot.
+  const available = member ? " AND (welcome_slot IS NULL OR welcome_slot = " + paidCount + " + 1)" +
+    " AND (" + paidCount + " >= ? OR NOT EXISTS (SELECT 1 FROM orders AS other WHERE other.owner_id = ? " +
+    "AND other.id <> orders.id AND other.status IN ('awaiting_payment', 'requesting')))" : "";
   const claim = await env.DB.prepare(
     "UPDATE orders SET status = 'requesting', updated_at = ? WHERE id = ? " +
-    "AND (status = 'pending' OR (status = 'requesting' AND updated_at < ?)) RETURNING id",
-  ).bind(now, order.id, now - 30_000).first();
+    "AND (status = 'pending' OR (status = 'requesting' AND updated_at < ?))" + available + " RETURNING id",
+  ).bind(now, order.id, stale, ...(member ? [member, member, welcomeLimit, member] : [])).first();
   if (!claim) {
-    const current = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(order.id).first<Order>();
-    return orderResponse(current ?? order, "gateway_busy");
+    const current = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(order.id).first<Order>() ?? order;
+    if (current.status === "paid" || current.status === "awaiting_payment") return orderResponse(current);
+    if (current.welcome_slot != null && member) {
+      const welcome = await welcomeOffer(env.DB, member);
+      if (welcome?.purchase !== current.welcome_slot) return orderResponse(current, "welcome_expired");
+    }
+    return orderResponse(current, current.status === "requesting" ? "gateway_busy" : "payment_in_progress");
   }
 
   try {
@@ -157,15 +167,15 @@ async function submitCart(
   }
   if (code && !identity.member) return json({ error: "discount_sign_in" }, 403);
   if (quote) {
-    const price = await priceCart(env.DB, lines, code);
-    return price ? json(price) : json({ error: "discount_invalid" }, 422);
+    const price = await priceCart(env.DB, lines, code, identity.member);
+    return price ? json(price.quote) : json({ error: "discount_invalid" }, 422);
   }
 
   const owner = identity.member ?? identity.guest;
   if (!owner) return json({ error: "guest_session_required" }, 401);
   const requestId = body?.request_id;
   if (typeof requestId !== "string" || !uuid.test(requestId)) return json({ error: "cart" }, 400);
-  return createOrder(env, url, owner, requestId, lines, code, body?.expected_total_toman);
+  return createOrder(env, url, owner, requestId, lines, code, body?.expected_total_toman, identity.member);
 }
 
 async function paymentReturn(url: URL, env: CheckoutEnv) {
@@ -205,7 +215,7 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
   try {
     if (url.pathname === "/api/payment/return" && request.method === "GET") return await paymentReturn(url, env);
     if (url.pathname === "/api/checkout" && request.method === "GET") {
-      await env.DB.prepare("SELECT id, discount_toman FROM orders LIMIT 0").all();
+      await env.DB.prepare("SELECT id, receipt_json, welcome_slot FROM orders LIMIT 0").all();
       return json({ ready: true, payments_enabled: Boolean(env.ZARINPAL_MERCHANT_ID) });
     }
 
@@ -223,13 +233,28 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
         return await submitCart(request, env, url, identity);
       }
     }
-    const id = url.pathname.slice("/api/orders/".length);
-    if (url.pathname.startsWith("/api/orders/") && uuid.test(id) && request.method === "GET") {
+    if (url.pathname === "/api/account/orders" || url.pathname === "/api/account/welcome") {
+      if (request.method !== "GET") return json({ error: "route" }, 404);
+      const { member } = await checkoutIdentity(request, env.DB);
+      if (!member) return json({ error: "order_session_required" }, 401);
+      if (url.pathname.endsWith("/welcome")) return json({ offer: await welcomeOffer(env.DB, member) });
+      const page = await orderHistory(env.DB, member, url.searchParams.get("before"));
+      return page ? json(page) : json({ error: "cursor" }, 400);
+    }
+
+    const orderPath = url.pathname.match(/^\/api\/orders\/([^/]+)(\/retry)?$/);
+    if (orderPath && uuid.test(orderPath[1]) &&
+      (orderPath[2] ? request.method === "POST" : request.method === "GET")) {
       const identity = await checkoutIdentity(request, env.DB);
       if (!identity.member && !identity.guest) return json({ error: "order_session_required" }, 401);
       const order = await env.DB.prepare("SELECT * FROM orders WHERE id = ? AND owner_id IN (?, ?)")
-        .bind(id, identity.member, identity.guest).first<Order>();
-      return order ? orderResponse(order) : json({ error: "order" }, 404);
+        .bind(orderPath[1], identity.member, identity.guest).first<Order & { owner_id: string }>();
+      if (!order) return json({ error: "order" }, 404);
+      if (orderPath[2]) {
+        if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+        return await startPayment(env, url, order, order.owner_id === identity.member ? identity.member : null);
+      }
+      return orderResponse(order, !env.ZARINPAL_MERCHANT_ID && order.status === "pending" ? "gateway_unconfigured" : undefined);
     }
     return json({ error: "route" }, 404);
   } catch (error) {

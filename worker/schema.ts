@@ -6,6 +6,8 @@ export const orders = sqliteTable("orders", {
   ownerId: text("owner_id").notNull(),
   requestId: text("request_id").notNull(),
   linesJson: text("lines_json").notNull(),
+  receiptJson: text("receipt_json"),
+  welcomeSlot: integer("welcome_slot"),
   totalToman: integer("total_toman").notNull(),
   discountCode: text("discount_code"),
   discountToman: integer("discount_toman").notNull().default(0),
@@ -15,6 +17,8 @@ export const orders = sqliteTable("orders", {
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 }, (table) => [
+  index("orders_owner_created").on(table.ownerId, table.createdAt, table.id),
+  index("orders_owner_status").on(table.ownerId, table.status),
   unique("orders_owner_request").on(table.ownerId, table.requestId),
   check("orders_total_positive", sql`${table.totalToman} > 0`),
   check("orders_valid_status", sql`${table.status} IN ('pending', 'requesting', 'awaiting_payment', 'paid')`),

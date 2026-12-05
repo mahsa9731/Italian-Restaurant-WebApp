@@ -4,12 +4,14 @@ import { ArrowRight, LogIn, LogOut, UserRoundPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { AccountAction, OrderAccount } from "@/lib/use-checkout";
+import { AccountOrders, WelcomeCard } from "./account-orders";
 
-export function AccountDialog({ account, onAction, onBack, onSignedIn }: {
+export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }: {
   account: OrderAccount | null;
   onAction: (action: AccountAction) => Promise<OrderAccount>;
   onBack?: () => void;
   onSignedIn?: () => void;
+  onOrder: (id: string) => void;
 }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
@@ -52,12 +54,12 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn }: {
 
   return (
     <>
-      <DialogTitle ref={title} tabIndex={-1} className="dialog-heading">
+      <DialogTitle ref={title} data-account-title tabIndex={-1} className="dialog-heading">
         {account?.signedIn ? "حساب میز ایتالیایی" : registering ? "ساخت حساب میز ایتالیایی" : "ورود به میز ایتالیایی"}
       </DialogTitle>
       <DialogDescription className="dialog-description">
         {account?.signedIn
-          ? "می‌تونی کد تخفیف رو توی سبد سفارش وارد کنی."
+          ? "رسید سفارش‌هات و کد تخفیف حساب رو اینجا ببین."
           : "با حساب کاربری می‌تونی از کدهای تخفیف استفاده کنی. سفارش مهمان هم در دسترسه."}
       </DialogDescription>
 
@@ -98,6 +100,10 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn }: {
           </Button>
         </>
       )}
+      {account?.signedIn && <div className="account-order-space" key={account.scope}>
+        <WelcomeCard />
+        <AccountOrders onOrder={onOrder} />
+      </div>}
       {account?.signedIn && error && <p className="account-error" role="alert">{error}</p>}
       {onBack && <Button className="account-back" type="button" variant="ghost" onClick={onBack}>
         <ArrowRight size={17} aria-hidden="true" /> بازگشت به سبد

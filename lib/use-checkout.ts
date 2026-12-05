@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { removePaidItems } from "./cart-storage";
+import { removeSubmittedItems } from "./cart-storage";
 import { cartLineKey, restoreCart, type CartLine } from "./menu";
+import type { SubmittedOrder } from "./order";
 
-type Attempt = { signature: string; requestId: string; orderId?: string; scope?: string };
-type Order = { order_id: string; status: string; checkout_url: string | null; purchased?: CartLine[]; issue?: string };
-type Notice = { text: string; orderId?: string };
+type Attempt = { signature: string; requestId: string; orderId?: string; scope?: string; cleared?: boolean };
+type Notice = { text: string };
 export type OrderAccount = { signedIn: boolean; scope: string; username: string | null };
 export type AccountAction = { kind: "login" | "register"; username: string; password: string } | { kind: "logout" };
 export type DiscountQuote = { code: string; subtotal_toman: number; discount_toman: number; total_toman: number };
@@ -71,21 +71,24 @@ async function failed(response: Response) {
   return "ارتباط با بخش سفارش برقرار نشد. دوباره تلاش کن.";
 }
 
-async function acceptPayment(order: Order) {
-  const purchased = restoreCart(JSON.stringify(order.purchased));
-  if (!purchased.length) return;
+async function acceptRegistration(order: SubmittedOrder, scope: string) {
+  const submitted = restoreCart(JSON.stringify(order.items));
+  if (!submitted.length) return;
   await withAttempts(async (current) => {
-    const attempt = current.find(({ orderId }) => orderId === order.order_id);
-    if (!attempt) return;
-    await removePaidItems(order.order_id, purchased);
-    writeAttempts(current.filter(({ requestId }) => requestId !== attempt.requestId));
+    const attempt = current.find((entry) => entry.orderId === order.order_id && entry.scope === scope);
+    if (!attempt || attempt.cleared) return;
+    await removeSubmittedItems(order.order_id, submitted);
+    // Keep the latest submitted order per shopper for the cart's receipt shortcut.
+    writeAttempts(current.map((entry) => entry === attempt ? { ...entry, signature: "", cleared: true } : entry));
   });
 }
 
 export function useCheckout(items: readonly CartLine[]) {
   const [account, setAccount] = useState<OrderAccount | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [returnFromPayment, setReturnFromPayment] = useState(false);
+  const [currentOrder, setCurrentOrder] = useState<SubmittedOrder | null>(null);
+  const [openedOrder, setOpenedOrder] = useState<string | null>(null);
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [quoteBusy, setQuoteBusy] = useState(false);
   const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
@@ -97,7 +100,18 @@ export function useCheckout(items: readonly CartLine[]) {
 
   useEffect(() => {
     let active = true;
-    void prepareAccount().then((current) => { if (active) setAccount(current); }).catch(() => {
+    const returnedId = new URL(window.location.href).searchParams.get("order");
+    void prepareAccount().then(async (current) => {
+      if (!active) return;
+      setAccount(current);
+      const last = readAttempts().findLast((entry) => entry.scope === current.scope && entry.orderId);
+      setLastOrderId(last?.orderId ?? null);
+      const recovery = readAttempts().find((entry) => entry.scope === current.scope && entry.orderId === returnedId) ?? last;
+      if (!recovery?.orderId || recovery.cleared) return;
+      // A reload between saving the receipt ID and cleaning the cart can safely finish the cleanup.
+      const saved = await fetch("/api/orders/" + encodeURIComponent(recovery.orderId));
+      if (saved.ok && active) await acceptRegistration(await saved.json() as SubmittedOrder, current.scope);
+    }).catch(() => {
       // The order button can retry if the first request failed.
     });
     return () => { active = false; };
@@ -108,41 +122,10 @@ export function useCheckout(items: readonly CartLine[]) {
     const orderId = url.searchParams.get("order");
     const checkout = url.searchParams.get("checkout");
     if (!orderId || !checkout) return;
-    let active = true;
-    setReturnFromPayment(true);
-    setNotice({ text: "داریم وضعیت پرداخت رو بررسی می‌کنیم…", orderId });
-
-    async function check() {
-      try {
-        const response = await fetch("/api/orders/" + encodeURIComponent(orderId!), { cache: "no-store" });
-        if (!active) return;
-        if (!response.ok) {
-          const text = await failed(response);
-          if (active) setNotice({ text, orderId: orderId! });
-          return;
-        }
-        const order = await response.json() as Order;
-        if (order.status === "paid") {
-          await acceptPayment(order);
-          if (active) setNotice({ text: "پرداخت تأیید شد. سفارشت ثبت شد.", orderId: order.order_id });
-        } else {
-          setNotice({
-            text: checkout === "cancelled" ? "پرداخت نیمه‌کاره موند. می‌تونی دوباره امتحان کنی."
-              : "پرداخت هنوز تأیید نشده. سبدت سر جاشه و می‌تونی دوباره تلاش کنی.",
-            orderId: order.order_id,
-          });
-        }
-        if (!active) return;
-        url.searchParams.delete("order");
-        url.searchParams.delete("checkout");
-        window.history.replaceState(window.history.state, "", url);
-      } catch {
-        if (active) setNotice({ text: "بررسی پرداخت به مشکل خورد. برای بررسی دوباره صفحه رو تازه کن.", orderId: orderId! });
-      }
-    }
-
-    void check();
-    return () => { active = false; };
+    setOpenedOrder(orderId);
+    url.searchParams.delete("order");
+    url.searchParams.delete("checkout");
+    window.history.replaceState(window.history.state, "", url);
   }, []);
 
   function changeAccount(action: AccountAction) {
@@ -164,6 +147,8 @@ export function useCheckout(items: readonly CartLine[]) {
       }
       const next = await response.json() as OrderAccount;
       setAccount(next);
+      setCurrentOrder(null);
+      setLastOrderId(readAttempts().findLast((entry) => entry.scope === next.scope && entry.orderId)?.orderId ?? null);
       setDiscount(null);
       setNotice(null);
       return next;
@@ -221,8 +206,8 @@ export function useCheckout(items: readonly CartLine[]) {
       const signature = appliedDiscount
         ? JSON.stringify([sortedItems, appliedDiscount.code, appliedDiscount.total_toman]) : cartSignature;
       const attempt = await withAttempts((current) => {
-        const existing = current.find((entry) => entry.signature === signature && entry.scope === accountScope)
-          ?? (signedIn ? current.find((entry) => entry.signature === signature && !entry.scope) : undefined);
+        const existing = current.find((entry) => entry.signature === signature && entry.scope === accountScope && !entry.cleared)
+          ?? (signedIn ? current.find((entry) => entry.signature === signature && !entry.scope && !entry.cleared) : undefined);
         if (existing?.scope) return existing;
         if (existing) {
           const claimed = { ...existing, scope: accountScope };
@@ -230,7 +215,8 @@ export function useCheckout(items: readonly CartLine[]) {
           return claimed;
         }
         const next = { signature, requestId: crypto.randomUUID(), scope: accountScope };
-        writeAttempts([...current, next]);
+        const latest = current.findLast((entry) => entry.scope === accountScope && entry.orderId);
+        writeAttempts([...current.filter((entry) => entry === latest || entry.scope !== accountScope || !entry.cleared), next]);
         return next;
       });
       const response = await fetch("/api/orders", {
@@ -251,23 +237,17 @@ export function useCheckout(items: readonly CartLine[]) {
         setNotice({ text: await failed(response) });
         return;
       }
-      const order = await response.json() as Order;
+      const order = await response.json() as SubmittedOrder;
       await withAttempts((current) => {
         writeAttempts(current.map((entry) => entry.requestId === attempt.requestId
           ? { ...entry, orderId: order.order_id, scope: accountScope } : entry));
       });
-      if (order.status === "paid") {
-        await acceptPayment(order);
-        setNotice({ text: "پرداخت تأیید شد. سفارشت ثبت شد.", orderId: order.order_id });
-      } else if (order.checkout_url) {
-        window.location.assign(order.checkout_url);
-      } else {
-        setNotice({
-          text: order.issue === "gateway_unconfigured" ? "سفارشت ثبت شد. درگاه پرداخت هنوز فعّال نیست."
-            : "سفارشت ثبت شد. درگاه در دسترس نبود، دوباره تلاش کن.",
-          orderId: order.order_id,
-        });
-      }
+      await acceptRegistration(order, accountScope);
+      setLastOrderId(order.order_id);
+      setDiscount(null);
+      setCurrentOrder(order);
+      setOpenedOrder(order.order_id);
+      if (order.checkout_url) window.location.assign(order.checkout_url);
     } catch {
       setNotice({ text: "ارتباط با بخش سفارش برقرار نشد. دوباره تلاش کن." });
     } finally {
@@ -277,7 +257,7 @@ export function useCheckout(items: readonly CartLine[]) {
   }
 
   return {
-    account, changeAccount, notice, busy, returnFromPayment, finish,
+    account, changeAccount, notice, busy, openedOrder, currentOrder, lastOrderId, finish,
     appliedDiscount, discountCode: discount?.quote.code ?? "", quoteBusy, applyDiscount,
     clearDiscount: () => { setDiscount(null); setNotice(null); },
   };
