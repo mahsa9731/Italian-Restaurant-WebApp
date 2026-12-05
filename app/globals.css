@@ -216,6 +216,7 @@
   box-shadow: 0 4px 16px #4033210c;
 }
 .header-content {
+  width: min(70rem, calc(100% - 2 * (var(--page-inset) + var(--safe-side))));
   min-height: var(--header-height);
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
