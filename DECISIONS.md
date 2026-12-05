@@ -6,13 +6,13 @@ This log records choices that shape Italian Table. When a decision changes, reco
 
 | ID | Area | Decision and reason |
 | --- | --- | --- |
-| D01 | Product language and scope | Serve Roma, Firenze, and Napoli through one Persian, right-to-left menu. The shared catalog supports restaurant prices, five food and drink categories, search, filters, and sorting. |
+| D01 | Product language and scope | Use a Persian, right-to-left menu with five food and drink categories, search, filters, and sorting. D18 replaces the original multi-restaurant scope. |
 | D02 | Frontend | Keep the Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui. The frontend exports as static assets. Keep the desktop category navigation and mobile shortcuts adapted to available space. |
 | D03 | Visual identity | Use the category's Italian city, palette, and ingredient imagery for Explore Italy. Keep the details rail on the right on wide layouts and above the dish on phones. |
 | D04 | Motion and customization | Use Motion for category changes, scrolling, and add-on previews. Respect reduced-motion preferences. Save selected add-ons with the cart line so the same dish can be ordered in different variants. |
 | D05 | Stories | Giulia Moretti is the Italian chef and illustrated host. Give each menu item its own portrait and pose, a short Persian story with a source, and a taste guide that supports ordering decisions. On phones, read the story and guide before the portrait. On desktop, pair the story with the portrait and place the taste guide across the lower row. |
 | D06 | Catalog | Keep food and drink data shared between the frontend and checkout. The current menu includes eight pizzas and sixteen Italian drinks. Display preparation time as an estimate that depends on restaurant traffic and order volume. |
-| D07 | Cart | Save the cart in browser storage across categories, restaurants, and reloads. D15 changes when confirmed orders leave the cart. |
+| D07 | Cart | Save the cart in browser storage across categories and reloads. D15 changes when confirmed orders leave the cart. |
 | D08 | Hosting and data | Deploy the static export and same-origin API together as a Cloudflare Worker in the existing public ChatGPT Site. Use Cloudflare D1 for durable order and account data, with Drizzle schema and checked-in SQL migrations. |
 | D09 | Orders and payments | Calculate prices and allowed add-ons on the server. Create one order per owner and request ID. Use the stored amount for Zarinpal and verify the callback with the gateway before marking an order paid. Configure live payments through the Worker runtime secret. |
 | D10 | Guest checkout | Allow guest orders with an opaque browser session cookie. Authorize order status by the original guest browser or the owning account. Explain the guest discount policy before checkout. D13 replaces the original ChatGPT sign-in choice. |
@@ -23,6 +23,7 @@ This log records choices that shape Italian Table. When a decision changes, reco
 | D15 | Registration and receipts | Remove the registered quantities once D1 returns an order ID. Keep later additions in the cart. Keep the receipt and payment retry outside the cart. The account lists its orders, with original line names, quantities, prices, discounts, and payment references. Older orders retain their recorded totals. |
 | D16 | First three purchases | Offer 10% with an account-specific code for each of the first three paid purchases. A verified payment advances the purchase number. Use one live payment at a time for an account during these purchases so concurrent checkout cannot use the same benefit twice. A pending order can resume payment from its receipt. |
 | D17 | Kitchen receipt | Show an animated kitchen ticket and order photo after registration. Show the payment step until the gateway verifies the charge. A verified order enters the preparation queue. Paid receipts reopened from history show the confirmed payment. The graphic respects reduced-motion settings. |
+| D18 | Single restaurant and order tracking | Use Italian Table as the single restaurant, with the full catalog and the original default menu prices. Replace restaurant selection with order tracking, including recent receipts, lookup by order ID under the existing ownership check, and member history. Merge existing browser cart variants under the default restaurant ID and preserve historical receipts. |
 
 ## Decisions still open
 

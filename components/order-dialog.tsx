@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { dishes, formatNumber, type CartLine } from "@/lib/menu";
+import { dishes, formatNumber, restaurantName, type CartLine } from "@/lib/menu";
 import type { SubmittedOrder } from "@/lib/order";
 import { Price } from "./price";
 
@@ -48,11 +48,17 @@ function KitchenPass({ order, preparing }: { order: SubmittedOrder; preparing: b
   );
 }
 
-export function OrderDialog({ id, initial, fresh, member, onBack, onRestore }: {
+const receiptBack = {
+  account: { icon: History, label: "سفارش‌های من" },
+  cart: { icon: ShoppingBag, label: "برگشت به سبد" },
+  tracking: { icon: ReceiptText, label: "پیگیری سفارش" },
+};
+
+export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
   id: string;
   initial: SubmittedOrder | null;
   fresh: boolean;
-  member: boolean;
+  backTo: keyof typeof receiptBack;
   onBack: () => void;
   onRestore: (items: CartLine[]) => void;
 }) {
@@ -62,6 +68,10 @@ export function OrderDialog({ id, initial, fresh, member, onBack, onRestore }: {
   const [version, setVersion] = useState(0);
   const [paidOnRetry, setPaidOnRetry] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const { icon: BackIcon, label: backLabel } = receiptBack[backTo];
+  const backButton = <Button type="button" variant="outline" onClick={onBack}>
+    <BackIcon size={17} aria-hidden="true" /> {backLabel}
+  </Button>;
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -113,10 +123,13 @@ export function OrderDialog({ id, initial, fresh, member, onBack, onRestore }: {
       </DialogDescription>
       {!order && !error && <p className="order-loading" role="status">داریم وضعیت سفارشت رو می‌گیریم…</p>}
       {error && <p className="checkout-notice" role="alert">{error}</p>}
-      {!order && error && <Button type="button" variant="outline" onClick={() => {
-        setError("");
-        setVersion((value) => value + 1);
-      }}>بررسی دوباره</Button>}
+      {!order && error && <div className="order-actions">
+        <Button type="button" variant="outline" onClick={() => {
+          setError("");
+          setVersion((value) => value + 1);
+        }}>بررسی دوباره</Button>
+        {backButton}
+      </div>}
       {order && (
         <>
           <KitchenPass order={order} preparing={preparing} />
@@ -142,16 +155,16 @@ export function OrderDialog({ id, initial, fresh, member, onBack, onRestore }: {
               </Button>}
             {!!order.items.length && order.issue === "welcome_expired" && <Button type="button"
               onClick={() => onRestore(order.items)}><ShoppingBag size={18} aria-hidden="true" /> بازگرداندن آیتم‌ها به سبد</Button>}
-            <Button type="button" variant="outline" onClick={onBack}>
-              {member ? <History size={17} aria-hidden="true" /> : <ShoppingBag size={17} aria-hidden="true" />}
-              {member ? "سفارش‌های من" : "برگشت به سبد"}
-            </Button>
+            {backButton}
           </div>
           <details className="receipt-details">
             <summary><ReceiptText size={18} aria-hidden="true" /> جزئیات رسید <Price value={order.total_toman} /></summary>
             <ul>{order.lines.map((line, index) => <li key={index}>
-              <div><strong>{line.dish} · {formatNumber(line.quantity)} عدد</strong><span>رستوران {line.restaurant}</span>
-                {line.toppings.length > 0 && <span>{line.toppings.join("، ")}</span>}</div>
+              <div>
+                <strong>{line.dish} · {formatNumber(line.quantity)} عدد</strong>
+                {line.restaurant !== restaurantName && <span>رستوران {line.restaurant}</span>}
+                {line.toppings.length > 0 && <span>{line.toppings.join("، ")}</span>}
+              </div>
               {line.unitToman !== null && <Price value={line.unitToman * line.quantity} />}
             </li>)}</ul>
             <dl>

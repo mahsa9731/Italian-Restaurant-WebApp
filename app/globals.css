@@ -280,23 +280,6 @@
   text-align: center;
   font-size: .75rem;
 }
-.restaurant-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
-  margin-block-start: 1.25rem;
-}
-.restaurant-option {
-  min-height: 2.75rem;
-  padding-inline: .25rem;
-  color: #4e4b3b;
-}
-.restaurant-option[aria-pressed="true"] {
-  border-color: #839574;
-  color: #35492c;
-  background: #e9efe4;
-}
-
 .main { padding-block: 1.55rem 3.1rem; }
 .menu-heading {
   display: flex;
@@ -1446,6 +1429,24 @@
   display: grid;
   gap: .7rem;
 }
+.order-tracking-form {
+  display: grid;
+  gap: .45rem;
+  margin-block: .9rem;
+  padding: .8rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .7rem;
+  background: var(--theme-soft);
+}
+.order-tracking-form label { font-weight: 700; }
+.order-tracking-form input {
+  min-width: 0;
+  padding-inline: .5rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .42rem;
+  background: #fffdf6;
+}
+.tracking-hint { color: #675945; font-size: .85rem; }
 .account-order-space { margin-block-start: 1.15rem; }
 .welcome-ticket {
   display: flex;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { cartLineKey, restoreCart, type CartLine } from "./menu";
+import { cartLineKey, restaurantId, restoreCart, type CartLine } from "./menu";
 
 const storageKey = "miz-italiai-cart-v2";
 const previousKey = "miz-italiai-cart-v1";
@@ -24,7 +24,7 @@ function snapshot() {
       try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
       const stored = parsed && typeof parsed === "object" ? parsed as Partial<CartState> : null;
       state = {
-        lines: restoreCart(raw ? JSON.stringify(stored?.lines ?? null) : legacy),
+        lines: restoreCart(raw ? JSON.stringify(stored?.lines ?? null) : legacy, restaurantId),
         paidOrders: Array.isArray(stored?.paidOrders)
           ? stored.paidOrders.filter((id) => typeof id === "string") : [],
       };
@@ -79,7 +79,11 @@ export function editCart(change: (lines: CartLine[]) => CartLine[]) {
 
 export function removeSubmittedItems(orderId: string, submitted: CartLine[]) {
   // Reuse the existing order ledger, including IDs cleared by the previous payment callback.
-  const quantities = new Map(submitted.map((line) => [cartLineKey(line), line.quantity]));
+  const quantities = new Map<string, number>();
+  for (const line of submitted) {
+    const key = cartLineKey({ ...line, restaurantId });
+    quantities.set(key, (quantities.get(key) ?? 0) + line.quantity);
+  }
   return update((current) => {
     if (current.paidOrders.includes(orderId)) return current;
     const lines = current.lines.flatMap((line) => {

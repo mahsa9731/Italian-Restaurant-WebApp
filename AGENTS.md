@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Italian Table
 
 - Read [DECISIONS.md](DECISIONS.md) before changing architecture, UX, accounts, or checkout. Record newly agreed decisions there with their rationale and mark open choices as pending.
-- Keep the menu in Persian and RTL. Preserve responsive navigation, reduced-motion support, and matching Giulia portraits and taste guides when editing the catalog.
+- Keep a single Persian RTL menu and preserve compatibility with historical restaurant IDs in receipts and saved carts. Preserve responsive navigation, reduced-motion support, and matching Giulia portraits and taste guides when editing the catalog.
 - Keep the Next.js static export and the Cloudflare Worker API working together. Validate pricing, discounts, payment status, and order ownership in the Worker. Keep guest ordering available and limit discounts to authenticated accounts.
 - Use Italian Table’s own username and password flow. Keep password verification and session ownership in the Worker.
 - Store receipt details at registration, remove only submitted quantities from the cart, and enforce welcome eligibility against verified payments. Keep account order history scoped to the owner.

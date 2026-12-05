@@ -12,25 +12,24 @@ import { MenuControls } from "@/components/menu-controls";
 import { DishCustomizer } from "@/components/dish-customizer";
 import { DishPhoto } from "@/components/dish-photo";
 import { OrderDialog } from "@/components/order-dialog";
+import { OrderTracking } from "@/components/order-tracking";
 import { MenuSearch } from "@/components/menu-search";
 import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { DishCard } from "@/components/dish-card";
 import { ItalyExplorer } from "@/components/italy-explorer";
 import { StoryDialog } from "@/components/story-dialog";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurants, toppings,
+  cartLineKey, categories, dishes, dishPreferences, formatNumber, getCategory, getDish, restaurantId, restaurantMenu, restaurantName, toppings,
   type CartLine, type CategoryId, type Dish, type DishPreference, type MenuSort, type ToppingId,
 } from "@/lib/menu";
 import { editCart, useCart } from "@/lib/cart-storage";
 import { useCheckout } from "@/lib/use-checkout";
 
-type RestaurantId = (typeof restaurants)[number]["id"];
 type MenuDialog =
-  | { kind: "cart" | "restaurants" | "search" }
+  | { kind: "cart" | "tracking" | "search" }
   | { kind: "account"; fromCart?: boolean }
-  | { kind: "order"; id: string; from: "cart" | "account"; fresh?: boolean }
+  | { kind: "order"; id: string; from: "cart" | "account" | "tracking"; fresh?: boolean }
   | { kind: "customize"; dishId: Dish["id"]; selectedIds: ToppingId[] }
   | { kind: "story"; dishId: Dish["id"] };
 
@@ -47,7 +46,6 @@ const storyLabels = {
 } satisfies Record<CategoryId, string>;
 
 export function Menu() {
-  const [restaurantId, setRestaurantId] = useState<RestaurantId>("roma");
   const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
   const [preference, setPreference] = useState<DishPreference | "all">("all");
   const [sort, setSort] = useState<MenuSort>("menu");
@@ -67,9 +65,8 @@ export function Menu() {
   const { scrollYProgress } = useScroll({ container: scrollArea });
   const scrollProgress = useSpring(scrollYProgress, { stiffness: 230, damping: 35 });
 
-  const restaurant = restaurants.find(({ id }) => id === restaurantId)!;
   const category = getCategory(categoryId);
-  const categoryMenu = restaurant.menu.filter(({ dishId }) => getDish(dishId).category === categoryId);
+  const categoryMenu = restaurantMenu.filter(({ dishId }) => getDish(dishId).category === categoryId);
   const availablePreferences = dishPreferences.filter(({ id }) =>
     categoryMenu.some(({ dishId }) => getDish(dishId).preferences.some((tag) => tag === id))
   );
@@ -82,10 +79,12 @@ export function Menu() {
   const dishIds = activeMenu.map(({ dishId }) => dishId);
   const canCustomize = dishIds.some((id) => getDish(id).toppingIds.length > 0);
   const storyDish = dialog?.kind === "story" ? getDish(dialog.dishId) : null;
+  const orderDialog = dialog?.kind === "order" ? dialog : null;
+  const orderBack = orderDialog?.from === "cart" && checkout.account?.signedIn ? "account" : orderDialog?.from;
   const customization = dialog?.kind === "customize" ? dialog : null;
   const customizedDish = customization ? getDish(customization.dishId) : null;
   const customizedBasePrice = customization
-    ? restaurant.menu.find(({ dishId }) => dishId === customization.dishId)?.price ?? 0
+    ? restaurantMenu.find(({ dishId }) => dishId === customization.dishId)?.price ?? 0
     : 0;
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
   const addedQuantity = feedback?.kind === "added"
@@ -165,8 +164,9 @@ export function Menu() {
     void editCart((current) => {
       const byKey = new Map(current.map((line) => [cartLineKey(line), line]));
       for (const item of items) {
-        const key = cartLineKey(item);
-        byKey.set(key, { ...item, quantity: (byKey.get(key)?.quantity ?? 0) + item.quantity });
+        const currentItem: CartLine = { ...item, restaurantId };
+        const key = cartLineKey(currentItem);
+        byKey.set(key, { ...currentItem, quantity: (byKey.get(key)?.quantity ?? 0) + item.quantity });
       }
       return [...byKey.values()];
     });
@@ -200,19 +200,11 @@ export function Menu() {
     setDialog(null);
   }
 
-  function selectRestaurant(id: RestaurantId) {
-    setDialog(null);
-    if (id === restaurantId) return;
-    setRestaurantId(id);
-    window.history.replaceState(window.history.state, "", "#menu");
-    document.getElementById("menu")?.scrollIntoView({ block: "start" });
-  }
-
   function openCustomizer(opener: HTMLElement, dishId: Dish["id"]) {
     openDialog(opener, {
       kind: "customize",
       dishId,
-      selectedIds: selections[restaurantId + "/" + dishId] ?? [],
+      selectedIds: selections[dishId] ?? [],
     });
   }
 
@@ -235,7 +227,7 @@ export function Menu() {
 
   function saveCustomization() {
     if (!customization) return;
-    const key = restaurantId + "/" + customization.dishId;
+    const key = customization.dishId;
     setSelections((current) => ({ ...current, [key]: customization.selectedIds }));
     setFeedback({ kind: "saved", dishId: customization.dishId });
     setDialog(null);
@@ -251,7 +243,7 @@ export function Menu() {
 
   async function addToCart(dishId: Dish["id"], selectedIds: ToppingId[]) {
     const toppingIds = toppings.filter(({ id }) => selectedIds.includes(id)).map(({ id }) => id);
-    const line = { restaurantId, dishId, toppingIds };
+    const line: Omit<CartLine, "quantity"> = { restaurantId, dishId, toppingIds };
     const key = cartLineKey(line);
     await editCart((current) => {
       if (!current.some((item) => cartLineKey(item) === key)) {
@@ -290,7 +282,7 @@ export function Menu() {
               <div className="menu-heading">
                 <div className="category-heading-copy">
                   <span className="category-city"><MapPin size={16} aria-hidden="true" /> {category.city}، ایتالیا</span>
-                  <h1>{category.title} {restaurant.name}</h1>
+                  <h1>{category.title} {restaurantName}</h1>
                 </div>
                 <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
               </div>
@@ -313,7 +305,7 @@ export function Menu() {
                 transition={{ type: "spring", stiffness: 235, damping: 28 }}
               >
                 {activeMenu.map(({ dishId, price }, index) => {
-                  const key = restaurantId + "/" + dishId;
+                  const key = dishId;
                   return (
                     <motion.div
                       key={key}
@@ -353,7 +345,7 @@ export function Menu() {
 
           <MenuShortcuts
             cartCount={cartCount}
-            onRestaurants={(opener) => openDialog(opener, { kind: "restaurants" })}
+            onTracking={(opener) => openDialog(opener, { kind: "tracking" })}
             onCart={(opener) => openDialog(opener, { kind: "cart" })}
             canCustomize={canCustomize}
             storyLabel={storyLabels[categoryId]}
@@ -372,7 +364,7 @@ export function Menu() {
           <div className="inline-plate-preview menu-theme" data-category={getDish(previewDishId).category} key={previewDishId}>
             <DishPhoto
               dish={getDish(previewDishId)}
-              selectedIds={selections[restaurantId + "/" + previewDishId] ?? []}
+              selectedIds={selections[previewDishId] ?? []}
               decorative
             />
           </div>
@@ -399,7 +391,7 @@ export function Menu() {
             }
           }}
         >
-          {dialog?.kind === "search" && <MenuSearch menu={restaurant.menu} onSelect={selectSearchResult} />}
+          {dialog?.kind === "search" && <MenuSearch menu={restaurantMenu} onSelect={selectSearchResult} />}
 
           {dialog?.kind === "account" && (
             <AccountDialog
@@ -411,44 +403,26 @@ export function Menu() {
             />
           )}
 
-          {dialog?.kind === "order" && <OrderDialog key={dialog.id} id={dialog.id}
-            fresh={Boolean(dialog.fresh)}
-            initial={dialog.fresh && checkout.currentOrder?.order_id === dialog.id ? checkout.currentOrder : null}
-            member={dialog.from === "account" || Boolean(checkout.account?.signedIn)}
+          {dialog?.kind === "tracking" && <OrderTracking
+            signedIn={Boolean(checkout.account?.signedIn)}
+            lastOrderId={checkout.lastOrderId}
+            onOrder={(id) => setDialog({ kind: "order", id, from: "tracking" })}
+          />}
+
+          {orderDialog && orderBack && <OrderDialog key={orderDialog.id} id={orderDialog.id}
+            fresh={Boolean(orderDialog.fresh)}
+            initial={orderDialog.fresh && checkout.currentOrder?.order_id === orderDialog.id ? checkout.currentOrder : null}
+            backTo={orderBack}
             onBack={() => {
-              if (dialog.from === "account" || checkout.account?.signedIn) {
-                setDialog({ kind: "account" });
-                window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-account-title]")?.focus({ preventScroll: true }));
-              } else {
-                setDialog({ kind: "cart" });
-                window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
-              }
+              setDialog({ kind: orderBack });
+              window.requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>("[data-" + orderBack + "-title]")?.focus({ preventScroll: true })
+              );
             }}
             onRestore={restoreOrderItems}
           />}
 
           {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
-
-          {dialog?.kind === "restaurants" && (
-            <>
-              <DialogTitle className="dialog-heading">انتخاب رستوران</DialogTitle>
-              <DialogDescription className="dialog-description">منوی کدوم رستوران رو می‌خوای ببینی؟</DialogDescription>
-              <div className="restaurant-options">
-                {restaurants.map((item) => (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="outline"
-                    className="restaurant-option"
-                    aria-pressed={restaurantId === item.id}
-                    onClick={() => selectRestaurant(item.id)}
-                  >
-                    {item.name}
-                  </Button>
-                ))}
-              </div>
-            </>
-          )}
 
           {customization && customizedDish && (
             <DishCustomizer

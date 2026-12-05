@@ -21,11 +21,11 @@ export type Topping = (typeof toppings)[number];
 export type ToppingId = Topping["id"];
 
 export const categories = [
-  { id: "pasta", label: "پاستا", title: "پاستاهای رستوران", city: "بولونیا", cityImage: "/images/cities/pasta.webp" },
-  { id: "pizza", label: "پیتزا", title: "پیتزاهای رستوران", city: "ناپل", cityImage: "/images/cities/pizza.webp" },
-  { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای رستوران", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
-  { id: "dessert", label: "دسر", title: "دسرهای رستوران", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
-  { id: "drinks", label: "نوشیدنی", title: "نوشیدنی‌های رستوران", city: "تریسته", cityImage: "/images/cities/drinks.webp" },
+  { id: "pasta", label: "پاستا", title: "پاستاهای", city: "بولونیا", cityImage: "/images/cities/pasta.webp" },
+  { id: "pizza", label: "پیتزا", title: "پیتزاهای", city: "ناپل", cityImage: "/images/cities/pizza.webp" },
+  { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
+  { id: "dessert", label: "دسر", title: "دسرهای", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
+  { id: "drinks", label: "نوشیدنی", title: "نوشیدنی‌های", city: "تریسته", cityImage: "/images/cities/drinks.webp" },
 ] as const;
 
 export type CategoryId = (typeof categories)[number]["id"];
@@ -387,17 +387,26 @@ const traditionalDishes = [
   ...italianDrinks.map(({ id: dishId, price }) => ({ dishId, price })),
 ] as const;
 
-type Restaurant = {
-  id: string;
-  name: string;
-  menu: readonly { dishId: Dish["id"]; price: number }[];
-};
+export const restaurantName = "میز ایتالیایی";
+export const restaurantId = "roma";
 
-export const restaurants = [
-  { id: "roma", name: "روما", menu: [{ dishId: "alfredo", price: 475000 }, { dishId: "pesto", price: 450000 }, { dishId: "pomodoro", price: 405000 }, { dishId: "arrabbiata", price: 435000 }, { dishId: "tagliatelle", price: 505000 }, ...traditionalDishes] },
-  { id: "firenze", name: "فیرنزه", menu: [{ dishId: "pesto", price: 470000 }, { dishId: "alfredo", price: 495000 }, { dishId: "pomodoro", price: 420000 }, { dishId: "tagliatelle", price: 525000 }, { dishId: "arrabbiata", price: 450000 }, ...traditionalDishes] },
-  { id: "napoli", name: "ناپولی", menu: [{ dishId: "pomodoro", price: 425000 }, { dishId: "pesto", price: 455000 }, { dishId: "alfredo", price: 480000 }, { dishId: "arrabbiata", price: 455000 }, { dishId: "tagliatelle", price: 510000 }, ...traditionalDishes] },
-] as const satisfies readonly Restaurant[];
+export const restaurantMenu = [
+  { dishId: "alfredo", price: 475000 },
+  { dishId: "pesto", price: 450000 },
+  { dishId: "pomodoro", price: 405000 },
+  { dishId: "arrabbiata", price: 435000 },
+  { dishId: "tagliatelle", price: 505000 },
+  ...traditionalDishes,
+] as const satisfies readonly { dishId: Dish["id"]; price: number }[];
+
+// These IDs remain valid on stored receipts and older checkout requests.
+const restaurantIds = [restaurantId, "firenze", "napoli"] as const;
+
+export const archivedRestaurantNames = {
+  roma: "روما",
+  firenze: "فیرنزه",
+  napoli: "ناپولی",
+} satisfies Record<(typeof restaurantIds)[number], string>;
 
 export function getDish(id: Dish["id"]) {
   return dishes.find((dish) => dish.id === id)!;
@@ -413,7 +422,7 @@ export function formatNumber(value: number) {
 }
 
 export type CartLine = {
-  restaurantId: (typeof restaurants)[number]["id"];
+  restaurantId: (typeof restaurantIds)[number];
   dishId: Dish["id"];
   toppingIds: ToppingId[];
   quantity: number;
@@ -424,27 +433,26 @@ export function cartLineKey(line: Omit<CartLine, "quantity">) {
 }
 
 export function cartLinePrice(line: CartLine) {
-  const restaurant = restaurants.find(({ id }) => id === line.restaurantId)!;
-  const basePrice = restaurant.menu.find(({ dishId }) => dishId === line.dishId)!.price;
+  const basePrice = restaurantMenu.find(({ dishId }) => dishId === line.dishId)!.price;
   return basePrice + getToppings(line.toppingIds).reduce((total, topping) => total + topping.price, 0);
 }
 
-export function restoreCart(raw: string | null): CartLine[] {
+export function restoreCart(raw: string | null, canonicalRestaurant?: typeof restaurantId): CartLine[] {
   if (!raw) return [];
   try {
     const lines: unknown = JSON.parse(raw);
     if (!Array.isArray(lines)) return [];
     const restored = new Map<string, CartLine>();
     for (const line of lines) {
-      const restaurant = restaurants.find(({ id }) => id === line?.restaurantId);
+      const restaurant = restaurantIds.find((id) => id === line?.restaurantId);
       const dish = dishes.find(({ id }) => id === line?.dishId);
-      const menuEntry = restaurant?.menu.find(({ dishId }) => dishId === dish?.id);
+      const menuEntry = restaurantMenu.find(({ dishId }) => dishId === dish?.id);
       if (!restaurant || !dish || !menuEntry || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) continue;
 
       const toppingIds = Array.isArray(line.toppingIds)
         ? toppings.filter(({ id }) => line.toppingIds.includes(id) && (dish.toppingIds as readonly ToppingId[]).includes(id)).map(({ id }) => id)
         : [];
-      const item = { restaurantId: restaurant.id, dishId: dish.id, toppingIds };
+      const item = { restaurantId: canonicalRestaurant ?? restaurant, dishId: dish.id, toppingIds };
       const key = cartLineKey(item);
       const quantity = (restored.get(key)?.quantity ?? 0) + line.quantity;
       if (Number.isSafeInteger(quantity)) restored.set(key, { ...item, quantity });

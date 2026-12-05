@@ -1,5 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { cartLinePrice, dishes, restaurants, toppings, type CartLine } from "../lib/menu";
+import { archivedRestaurantNames, cartLinePrice, dishes, restaurantName, toppings, type CartLine } from "../lib/menu";
 import { welcomeLimit, welcomePercent, type OrderReceipt, type ReceiptLine, type WelcomeOffer } from "../lib/order";
 import { digest, uuid } from "./identity";
 
@@ -21,7 +21,7 @@ export type Order = {
 export function describeLines(items: CartLine[], canPrice: boolean): ReceiptLine[] {
   return items.map((item) => ({
     dish: dishes.find(({ id }) => id === item.dishId)?.name ?? item.dishId,
-    restaurant: restaurants.find(({ id }) => id === item.restaurantId)?.name ?? item.restaurantId,
+    restaurant: canPrice ? restaurantName : archivedRestaurantNames[item.restaurantId] ?? restaurantName,
     toppings: item.toppingIds.map((id) => toppings.find((topping) => topping.id === id)?.name ?? id),
     quantity: item.quantity,
     unitToman: canPrice ? cartLinePrice(item) : null,

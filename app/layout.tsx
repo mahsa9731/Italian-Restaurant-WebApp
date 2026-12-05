@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "میز ایتالیایی | منوی سه رستوران",
+  title: "میز ایتالیایی | منوی رستوران",
   description: "پاستا، پیتزا، پیش‌غذا، دسر و نوشیدنی ایتالیایی را مرور کنید و با داستان و طعم هر غذا آشنا شوید.",
 };
 

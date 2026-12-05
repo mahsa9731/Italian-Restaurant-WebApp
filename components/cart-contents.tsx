@@ -3,7 +3,7 @@ import { CookingPot, CreditCard, KeyRound, Minus, Plus, ReceiptText } from "luci
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, restaurants, type CartLine } from "@/lib/menu";
+import { cartLineKey, cartLinePrice, formatNumber, getDish, getToppings, type CartLine } from "@/lib/menu";
 import type { useCheckout } from "@/lib/use-checkout";
 import { Price } from "./price";
 import { WelcomeCard } from "./account-orders";
@@ -43,7 +43,6 @@ export function CartContents({
           <ul className="cart-lines">
             {items.map((item) => {
               const dish = getDish(item.dishId);
-              const restaurant = restaurants.find(({ id }) => id === item.restaurantId)!;
               const toppings = getToppings(item.toppingIds);
               const key = cartLineKey(item);
               const unitPrice = cartLinePrice(item);
@@ -51,7 +50,6 @@ export function CartContents({
               return (
                 <li key={key} className="cart-line">
                   <div className="cart-item-info">
-                    <p className="text-sm text-muted-foreground">رستوران {restaurant.name}</p>
                     <strong className="font-bold">{dish.name}</strong>
                     {toppings.length > 0 && (
                       <p className="text-sm text-muted-foreground">{toppings.map(({ name }) => name).join("، ")}</p>

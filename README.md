@@ -1,6 +1,6 @@
 # Italian Table
 
-A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, three Italian restaurants. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
+A Persian-language menu and ordering app for **Italian Table**, a single Italian restaurant. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
 
 [Open the live demo](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/) · [Explore the drinks menu](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/#category-drinks)
 
@@ -13,7 +13,8 @@ A Persian-language menu and ordering app for **Roma, Firenze, and Napoli**, thre
 - **Responsive, right-to-left menu** with search, taste filters, sorting, and navigation shortcuts. Each item's details appear above the card on phones and on the right on wider screens.
 - **Order customization** with animated add-on previews and live price updates. The drinks menu has 16 Italian options, including ristretto, shakerato, cedrata, and a non-alcoholic spritz.
 - **A story for every item** with a dedicated illustration of Giulia, a short write-up, and a link for further reading.
-- **A shared cart across categories and restaurants** that persists in the browser after a refresh.
+- **A shared cart across categories** that persists in the browser after a refresh.
+- **Order tracking** from the shortcut bar, with the latest receipt, lookup by order ID, and order history for signed-in customers.
 - **Guest checkout or sign-in** with optional discount codes for signed-in accounts.
 
 ## Local setup

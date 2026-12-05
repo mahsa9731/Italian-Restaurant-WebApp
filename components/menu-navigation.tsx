@@ -1,4 +1,4 @@
-import { ArrowDownToLine, BookOpen, Compass, MapPin, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
+import { ArrowDownToLine, BookOpen, Compass, ReceiptText, Search, ShoppingBag, SlidersHorizontal, UserRound, Utensils } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatNumber, getDish, type Dish } from "@/lib/menu";
@@ -18,7 +18,7 @@ export function DishNavigation({ dishes, className }: { dishes: readonly Dish["i
 
 type NavigationActions = {
   cartCount: number;
-  onRestaurants: (opener: HTMLElement) => void;
+  onTracking: (opener: HTMLElement) => void;
   onCart: (opener: HTMLElement) => void;
 };
 
@@ -84,7 +84,7 @@ export function MenuHeader({
 
 export function MenuShortcuts({
   cartCount,
-  onRestaurants,
+  onTracking,
   onCart,
   canCustomize,
   storyLabel,
@@ -102,9 +102,9 @@ export function MenuShortcuts({
         <Compass size={20} aria-hidden="true" />
         <span>ایتالیا رو بگرد</span>
       </a>
-      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onRestaurants(event.currentTarget)}>
-        <MapPin size={20} aria-hidden="true" />
-        <span>رستوران‌ها</span>
+      <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onTracking(event.currentTarget)}>
+        <ReceiptText size={20} aria-hidden="true" />
+        <span>پیگیری سفارش</span>
       </button>
       <button type="button" className="shortcut" aria-haspopup="dialog" onClick={(event) => onStory(event.currentTarget)}>
         <BookOpen size={20} aria-hidden="true" />
