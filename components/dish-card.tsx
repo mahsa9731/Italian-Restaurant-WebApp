@@ -118,11 +118,11 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
             variant="outline"
             className="rail-story-trigger"
             aria-haspopup="dialog"
-            aria-label={"ویژگی و داستان " + dish.name}
+            aria-label={"داستان با جولیا، " + dish.name}
             onClick={(event) => onStory(event.currentTarget)}
           >
             <BookOpen size={14} aria-hidden="true" />
-            ویژگی و داستان
+            داستان با جولیا
           </Button>
           {customizable && (
             <Button
