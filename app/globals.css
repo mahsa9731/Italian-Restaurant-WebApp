@@ -170,6 +170,50 @@
   --rail-bottom: #9ac2b7;
   --rail-ink: #1e403a;
 }
+.menu-theme[data-category="risotto"] {
+  --landscape-edge: #d7bc88;
+  --landscape-center: #f5eedb;
+  --explore-accent: #695021;
+  --explore-active: #f3e5b7;
+  --theme-action: #684f22;
+  --rail-top: #faf0cf;
+  --rail-mid: #ead599;
+  --rail-bottom: #d8b671;
+  --rail-ink: #4a3517;
+}
+.menu-theme[data-category="mains"] {
+  --landscape-edge: #c8a9b0;
+  --landscape-center: #f4e7e8;
+  --explore-accent: #703b4c;
+  --explore-active: #eed9df;
+  --theme-action: #773a4e;
+  --rail-top: #f4e1e4;
+  --rail-mid: #dfb9c5;
+  --rail-bottom: #c996a6;
+  --rail-ink: #542838;
+}
+.menu-theme[data-category="soups"] {
+  --landscape-edge: #dca78a;
+  --landscape-center: #f9ecdc;
+  --explore-accent: #793f23;
+  --explore-active: #f1dbc1;
+  --theme-action: #803f21;
+  --rail-top: #fae7d2;
+  --rail-mid: #efc7a6;
+  --rail-bottom: #dca180;
+  --rail-ink: #592c1b;
+}
+.menu-theme[data-category="sides"] {
+  --landscape-edge: #b6c7ad;
+  --landscape-center: #edf2e4;
+  --explore-accent: #3e5736;
+  --explore-active: #dce8d3;
+  --theme-action: #3f5b38;
+  --rail-top: #e8f1df;
+  --rail-mid: #c9dbbe;
+  --rail-bottom: #aac39e;
+  --rail-ink: #2f472b;
+}
 .menu-scroll {
   position: relative;
   isolation: isolate;
@@ -1387,9 +1431,8 @@
   }
   .menu-dishes a { flex: none; }
   .italy-explorer { gap: .58rem; padding: .65rem; margin-block-end: .9rem; }
-  .italy-categories { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
-  .italy-category { grid-column: span 2; min-width: 0; padding-inline: .28rem; font-size: .84rem; }
-  .italy-category:nth-last-child(-n+2) { grid-column: span 3; }
+  .italy-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .italy-category { min-width: 0; padding-inline: .28rem; font-size: .84rem; }
   .italy-category svg { width: 16px; }
   .dish-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-inline-start: 0; }
   .dish-panel[data-customizable="false"] .dish-hero { min-height: 0; }

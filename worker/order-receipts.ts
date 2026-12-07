@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { restaurantName } from "../lib/brand";
-import { archivedRestaurantNames, cartLinePrice, dishes, toppings, type CartLine } from "../lib/menu";
+import { archivedRestaurantNames, dishes, toppings, type CartLine } from "../lib/menu";
 import { welcomeLimit, welcomePercent, type OrderReceipt, type ReceiptLine, type WelcomeOffer } from "../lib/order";
 import { digest, uuid } from "./identity";
 
@@ -19,13 +19,13 @@ export type Order = {
   updated_at: number;
 };
 
-export function describeLines(items: CartLine[], canPrice: boolean): ReceiptLine[] {
-  return items.map((item) => ({
+export function describeLines(items: CartLine[], unitPrices?: readonly number[]): ReceiptLine[] {
+  return items.map((item, index) => ({
     dish: dishes.find(({ id }) => id === item.dishId)?.name ?? item.dishId,
-    restaurant: canPrice ? restaurantName : archivedRestaurantNames[item.restaurantId] ?? restaurantName,
+    restaurant: unitPrices ? restaurantName : archivedRestaurantNames[item.restaurantId] ?? restaurantName,
     toppings: item.toppingIds.map((id) => toppings.find((topping) => topping.id === id)?.name ?? id),
     quantity: item.quantity,
-    unitToman: canPrice ? cartLinePrice(item) : null,
+    unitToman: unitPrices?.[index] ?? null,
   }));
 }
 
@@ -39,7 +39,7 @@ export function receipt(order: Order, issue?: string): OrderReceipt {
     created_at: order.created_at,
     paid_at: order.status === "paid" ? order.updated_at : null,
     payment_reference: order.payment_reference,
-    lines: order.receipt_json ? JSON.parse(order.receipt_json) : describeLines(JSON.parse(order.lines_json), false),
+    lines: order.receipt_json ? JSON.parse(order.receipt_json) : describeLines(JSON.parse(order.lines_json)),
     checkout_url: order.status === "awaiting_payment" && order.authority
       ? "https://www.zarinpal.com/pg/StartPay/" + order.authority : null,
     issue,

@@ -42,6 +42,10 @@ const storyLabels = {
   pasta: "داستان پاستا",
   pizza: "داستان پیتزا",
   antipasti: "داستان پیش‌غذا",
+  risotto: "داستان ریزوتو",
+  mains: "داستان غذای اصلی",
+  soups: "داستان سوپ",
+  sides: "داستان سالاد و کنارغذا",
   dessert: "داستان دسر",
   drinks: "داستان نوشیدنی",
 } satisfies Record<CategoryId, string>;

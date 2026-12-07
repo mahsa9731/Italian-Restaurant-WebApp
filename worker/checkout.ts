@@ -1,7 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { restaurantName } from "../lib/brand";
-import { cartLineKey, cartLinePrice, restoreCart, type CartLine } from "../lib/menu";
+import { cartLineKey, restoreCart, type CartLine } from "../lib/menu";
 import { accountAction } from "./accounts";
+import { loadCatalog, priceCart } from "./catalog";
 import { checkoutIdentity, digest, prepareAccount, uuid, type CheckoutIdentity } from "./identity";
 import { welcomeLimit } from "../lib/order";
 import { applyCode, codeWasUsed, findApplication } from "./discounts";
@@ -31,10 +32,6 @@ function normalizeLines(value: unknown): CartLine[] | null {
     if (!sorted || !byKey.delete(cartLineKey(sorted)) || sorted.quantity !== line.quantity) return null;
   }
   return lines.sort((a, b) => cartLineKey(a).localeCompare(cartLineKey(b)));
-}
-
-function cartSubtotal(lines: CartLine[]) {
-  return lines.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
 }
 
 async function gateway(
@@ -71,7 +68,9 @@ async function createOrder(
       return await codeWasUsed(env.DB, code)
         ? json({ error: "discount_used" }, 409) : json({ error: "discount_apply_required" }, 422);
     }
-    const subtotal = cartSubtotal(lines);
+    const pricing = await priceCart(env.DB, lines);
+    if (!pricing) return json({ error: "cart" }, 400);
+    const { subtotal, unitPrices } = pricing;
     const discount = application?.discount_toman ?? 0;
     const total = subtotal - discount;
     if (application) {
@@ -84,7 +83,7 @@ async function createOrder(
       "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ? WHERE ? IS NOT NULL OR NOT EXISTS " +
       "(SELECT 1 FROM discount_applications WHERE owner_id = ? AND request_id = ?) " +
       "ON CONFLICT(owner_id, request_id) DO NOTHING",
-    ).bind(crypto.randomUUID(), owner, requestId, serialized, JSON.stringify(describeLines(lines, true)),
+    ).bind(crypto.randomUUID(), owner, requestId, serialized, JSON.stringify(describeLines(lines, unitPrices)),
       total, code, discount, application?.welcome_slot ?? null, now, now, code, owner, requestId).run();
     order = await findOrder();
   }
@@ -164,7 +163,9 @@ async function submitCart(
   const requestId = body?.request_id;
   if (typeof requestId !== "string" || !uuid.test(requestId)) return json({ error: "cart" }, 400);
   if (quote && code && identity.member) {
-    const result = await applyCode(env.DB, identity.member, requestId, code, JSON.stringify(lines), cartSubtotal(lines));
+    const pricing = await priceCart(env.DB, lines);
+    if (!pricing) return json({ error: "cart" }, 400);
+    const result = await applyCode(env.DB, identity.member, requestId, code, JSON.stringify(lines), pricing.subtotal);
     return result.quote ? json(result.quote) : json({ error: result.error }, result.status);
   }
 
@@ -208,10 +209,12 @@ async function paymentReturn(url: URL, env: CheckoutEnv) {
 
 export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
   try {
+    if (url.pathname === "/api/menu" && request.method === "GET") return json(await loadCatalog(env.DB));
     if (url.pathname === "/api/payment/return" && request.method === "GET") return await paymentReturn(url, env);
     if (url.pathname === "/api/checkout" && request.method === "GET") {
       await env.DB.prepare("SELECT id, receipt_json, welcome_slot FROM orders LIMIT 0").all();
       await env.DB.prepare("SELECT code FROM discount_applications LIMIT 0").all();
+      await loadCatalog(env.DB);
       return json({ ready: true, payments_enabled: Boolean(env.ZARINPAL_MERCHANT_ID) });
     }
 

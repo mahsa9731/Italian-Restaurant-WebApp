@@ -6,7 +6,7 @@ This log records choices that shape Forno a Legna. When a decision changes, reco
 
 | ID | Area | Decision and reason |
 | --- | --- | --- |
-| D01 | Product language and scope | Use a Persian, right-to-left menu with five food and drink categories, search, filters, and sorting. D18 replaces the original multi-restaurant scope. |
+| D01 | Product language and scope | Use a Persian, right-to-left menu with search, filters, and sorting. D18 replaces the original multi-restaurant scope and D22 expands the menu. |
 | D02 | Frontend | Keep the Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui. The frontend exports as static assets. Keep the desktop category navigation and mobile shortcuts adapted to available space. |
 | D03 | Visual identity | Use the category's Italian city, palette, and ingredient imagery for Explore Italy. Keep the details rail on the right on wide layouts and above the dish on phones. |
 | D04 | Motion and customization | Use Motion for category changes, scrolling, and add-on previews. Respect reduced-motion preferences. Save selected add-ons with the cart line so the same dish can be ordered in different variants. |
@@ -27,6 +27,7 @@ This log records choices that shape Forno a Legna. When a decision changes, reco
 | D19 | Restaurant identity | The approved brand is Forno a Legna (فورنو آ لِنیا), with an illustrated emblem, a classic FORNO wordmark, and a handwritten A Legna signature. Apply it in the header, footer, favicon, and share metadata, and use the shared brand name in new receipts and account copy. Keep the existing domain and historical receipt records. This updates the name recorded in D18. |
 | D20 | Single-use discounts | Applying any code consumes it globally in D1 and binds its reviewed amount to the account, cart, and checkout request. The same application can survive a reload or retry. Removing it never releases the code. Backfill codes already attached to existing orders and preserve their receipts and payment retries. |
 | D21 | Menu accessibility | Keep Persian language metadata and a logical reading order. Give repeatable controls dish-specific accessible names, keep quantity and status updates in live regions, and manage keyboard focus across dialogs, search results, and item removal. Use keyboard checks, browser accessibility trees, and axe for verification. |
+| D22 | Regional menu and D1 catalog | Expand to nine categories with risotto, soups, main courses, and salads and sides. Give every new dish its own photo, Giulia portrait, story, taste guide, and relevant add-ons. Publish versioned catalog snapshots to D1 and use the latest revision to price new orders. Serve larger catalog and city images from the exact published source commit through the same-origin Worker routes. This extends D06 and D08. |
 
 ## Decisions still open
 

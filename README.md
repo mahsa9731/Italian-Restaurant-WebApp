@@ -1,6 +1,6 @@
 # Forno a Legna
 
-A Persian-language menu and ordering app for **Forno a Legna**, a single Italian restaurant. Browse pasta, pizza, antipasti, desserts, and drinks in the Explore Italy section, customize an order, and read the story behind each item with Giulia Moretti, the illustrated chef and host.
+A Persian-language menu and ordering app for **Forno a Legna**, a single Italian restaurant. Explore 64 items across nine categories, from antipasti, soups, and pasta to risotto, pizza, mains, salads and sides, desserts, and drinks. Customize an order and discover the story behind each item with Giulia Moretti, the illustrated chef and host.
 
 [Open the live demo](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/) · [Explore the drinks menu](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/#category-drinks)
 
@@ -45,8 +45,8 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 | Path | Responsibility |
 | --- | --- |
 | [app/](app/) and [components/](components/) | Persian layout, menu cards, customization dialog, and cart |
-| [lib/menu.ts](lib/menu.ts) and [lib/italian-drinks.ts](lib/italian-drinks.ts) | Catalog, pricing, and allowed add-ons |
-| [lib/story-notes.ts](lib/story-notes.ts) and [public/images/giulia/](public/images/giulia/) | Menu stories and Giulia illustrations |
+| [lib/menu.ts](lib/menu.ts) and [lib/menu-expansion.ts](lib/menu-expansion.ts) | Categories, dishes, prices, allowed add-ons, and regional recipes |
+| [lib/story-notes.ts](lib/story-notes.ts), [public/images/giulia/](public/images/giulia/), and [public/images/catalog/](public/images/catalog/) | Menu stories, dish photos, and Giulia illustrations |
 | [lib/cart-storage.ts](lib/cart-storage.ts) | Browser storage and cart synchronization across tabs |
 | [worker/](worker/) and [drizzle/](drizzle/) | Order API, Zarinpal integration, and D1 schema |
 
@@ -61,6 +61,7 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 
 | API route | Purpose |
 | --- | --- |
+| `GET /api/menu` | Read the published D1 catalog revision, categories, dishes, prices, and add-ons |
 | `GET /api/checkout` | Check database readiness and whether the payment gateway is enabled |
 | `POST /api/account` | Initialize a guest session or read the current customer account |
 | `POST /api/account/register` | Create a local account and start a session |
@@ -75,6 +76,8 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 | `GET /api/payment/return` | Verify payment on the server and redirect back to the menu |
 
 The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). The Worker stores salted Argon2id password hashes and hashed session tokens. Browser sessions use Secure, HttpOnly cookies. Customers who used the previous sign-in flow create a new local account. Legacy account and order records remain in D1 under their original owner IDs.
+
+When the catalog changes, increment its revision in [worker/catalog.ts](worker/catalog.ts). The Worker records that revision in D1 on the first catalog read and uses published prices and add-on eligibility for new orders. For the hosted build, push the source and build with `CATALOG_MEDIA_COMMIT="$(git rev-parse HEAD)" npm run build`. The Worker serves the larger catalog artwork and city images at the same URLs from that exact public source commit. A regular local build embeds the images directly.
 
 Live payments are currently disabled in the demo. To enable payments, set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret. Orders stay `pending` while the secret is unset. [Example environment variable](.env.example)
 

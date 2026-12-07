@@ -18,4 +18,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep the approved Forno a Legna logo and shared brand names in sync across navigation, receipts, and page metadata.
 - Use dish-specific names for repeated controls, persistent live regions for meaningful updates, and visible keyboard focus. Preserve native link, button, and disclosure semantics. Check focus across dialogs, search, and the cart.
 - Apply schema updates through Drizzle migrations. Store deployment credentials in runtime secrets. Keep the English README in sync when setup or API behavior changes.
+- Increment the catalog revision in `worker/catalog.ts` when changing menu data. Verify the D1-backed `/api/menu` after deployment. For publication, use the media commit build command in the README.
 - Sync with GitHub `main` before editing and preserve other contributors' changes. Run checks appropriate to the change, commit focused updates, and push to `origin/main` when the user has asked for ongoing GitHub delivery. Verify the destination commit and keep the existing Site audience when deploying.

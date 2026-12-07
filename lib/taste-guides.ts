@@ -1,4 +1,4 @@
-import type { Dish } from "./menu";
+import type { StoryArchiveDish } from "./menu";
 
 export const tasteGuides = {
   alfredo: {
@@ -145,4 +145,4 @@ export const tasteGuides = {
     flavor: "پر از یخ و حباب، با عطر پرتقال و تلخی ملایم بیتر. آب گازدار مزه رو سبک‌تر می‌کنه.",
     fit: "اگه نوشیدنی خنکِ پرتقالی و بدون الکل با کمی تلخی می‌خوای، اسپریتز مناسبته. برای تلخی مشخص‌تر، بیتر روسو رو ببین.",
   },
-} satisfies Record<Dish["id"], { flavor: string; fit: string }>;
+} satisfies Record<StoryArchiveDish["id"], { flavor: string; fit: string }>;

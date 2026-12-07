@@ -1,5 +1,6 @@
 import { italianDrinks } from "./italian-drinks";
 import { italianPizzas } from "./italian-pizzas";
+import { expandedDishes } from "./menu-expansion";
 
 export const toppings = [
   { id: "parmesan", name: "پارمزان", description: "پنیر رنده‌شده", price: 61000, image: "/images/parmesan.webp" },
@@ -23,7 +24,11 @@ export type ToppingId = Topping["id"];
 export const categories = [
   { id: "pasta", label: "پاستا", title: "پاستاهای", city: "بولونیا", cityImage: "/images/cities/pasta.webp" },
   { id: "pizza", label: "پیتزا", title: "پیتزاهای", city: "ناپل", cityImage: "/images/cities/pizza.webp" },
+  { id: "risotto", label: "ریزوتو", title: "ریزوتوهای", city: "میلان", cityImage: "/images/catalog/cities/milan.webp" },
+  { id: "mains", label: "غذای اصلی", title: "غذاهای اصلی", city: "پالرمو", cityImage: "/images/catalog/cities/palermo.webp" },
   { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
+  { id: "soups", label: "سوپ", title: "سوپ‌های", city: "فلورانس", cityImage: "/images/catalog/cities/florence.webp" },
+  { id: "sides", label: "سالاد و کنارغذا", title: "سالاد و کنارغذاهای", city: "کاتانیا", cityImage: "/images/catalog/cities/catania.webp" },
   { id: "dessert", label: "دسر", title: "دسرهای", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
   { id: "drinks", label: "نوشیدنی", title: "نوشیدنی‌های", city: "تریسته", cityImage: "/images/cities/drinks.webp" },
 ] as const;
@@ -350,6 +355,7 @@ export const dishes = [
     toppingIds: ["lemon", "mint"],
   },
   ...italianDrinks,
+  ...expandedDishes,
 ] as const satisfies ReadonlyArray<{
   id: string;
   category: CategoryId;
@@ -368,6 +374,7 @@ export const dishes = [
 }>;
 
 export type Dish = (typeof dishes)[number];
+export type StoryArchiveDish = Exclude<Dish, (typeof expandedDishes)[number]>;
 
 const traditionalDishes = [
   { dishId: "margherita", price: 535000 },
@@ -396,6 +403,7 @@ export const restaurantMenu = [
   { dishId: "arrabbiata", price: 435000 },
   { dishId: "tagliatelle", price: 505000 },
   ...traditionalDishes,
+  ...expandedDishes.map(({ id: dishId, price }) => ({ dishId, price })),
 ] as const satisfies readonly { dishId: Dish["id"]; price: number }[];
 
 // These IDs remain valid on stored receipts and older checkout requests.

@@ -1,6 +1,15 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 
+export const menuCatalog = sqliteTable("menu_catalog", {
+  revision: integer("revision").primaryKey(),
+  catalogJson: text("catalog_json").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  check("menu_catalog_revision_positive", sql`${table.revision} > 0`),
+  check("menu_catalog_valid_json", sql`json_valid(${table.catalogJson})`),
+]);
+
 export const orders = sqliteTable("orders", {
   id: text("id").primaryKey().notNull(),
   ownerId: text("owner_id").notNull(),

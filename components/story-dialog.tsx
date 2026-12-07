@@ -9,7 +9,9 @@ import { tasteGuides } from "@/lib/taste-guides";
 
 export function StoryDialog({ dish }: { dish: Dish }) {
   const reduce = useReducedMotion();
-  const guide = tasteGuides[dish.id];
+  const guide = "storyNote" in dish ? dish : tasteGuides[dish.id];
+  const storyNote = "storyNote" in dish ? dish.storyNote : storyNotes[dish.id];
+  const portrait = "portrait" in dish ? dish.portrait : "/images/giulia/" + dish.id + ".webp";
   return (
     <>
       <DialogTitle className="dialog-heading">داستان {dish.name}</DialogTitle>
@@ -23,7 +25,7 @@ export function StoryDialog({ dish }: { dish: Dish }) {
         >
           <p className="story-greeting">چاو! من جولیا مورِتی‌ام.</p>
           <p className="story-origin">{dish.history}</p>
-          <p>{storyNotes[dish.id]}</p>
+          <p>{storyNote}</p>
           <a className="story-read-more" href={dish.historySource} target="_blank" rel="noreferrer">
             <BookOpenText size={18} aria-hidden="true" />
             <span>اگر می‌خوای بیشتر بخونی</span>
@@ -55,7 +57,7 @@ export function StoryDialog({ dish }: { dish: Dish }) {
             transition={{ duration: reduce ? 0 : .85, delay: .13, ease: "easeInOut" }}
           >
             <Image
-              src={"/images/giulia/" + dish.id + ".webp"}
+              src={portrait}
               alt={"نقاشی جولیا در حالی که " + dish.name + " را در دست دارد"}
               fill
               sizes="(min-width: 48rem) 19rem, 13.5rem"

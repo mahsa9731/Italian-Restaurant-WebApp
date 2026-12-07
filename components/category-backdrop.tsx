@@ -2,7 +2,17 @@ import type { CSSProperties } from "react";
 
 import type { getCategory } from "@/lib/menu";
 
-const themeSeeds = { pasta: 283, pizza: 421, antipasti: 653, dessert: 853, drinks: 967 };
+const themes = {
+  pasta: { seed: 283, scatter: "pasta" },
+  pizza: { seed: 421, scatter: "pizza" },
+  antipasti: { seed: 653, scatter: "antipasti" },
+  risotto: { seed: 401, scatter: "pasta" },
+  mains: { seed: 131, scatter: "pizza" },
+  soups: { seed: 499, scatter: "antipasti" },
+  sides: { seed: 691, scatter: "antipasti" },
+  dessert: { seed: 853, scatter: "dessert" },
+  drinks: { seed: 967, scatter: "drinks" },
+};
 
 function scatterIngredients(seed: number) {
   function random() {
@@ -29,7 +39,8 @@ function scatterIngredients(seed: number) {
 }
 
 export function CategoryBackdrop({ category }: { category: ReturnType<typeof getCategory> }) {
-  const pieces = scatterIngredients(themeSeeds[category.id]);
+  const { seed, scatter } = themes[category.id];
+  const pieces = scatterIngredients(seed);
   return (
     <div
       className="category-backdrop"
@@ -48,7 +59,7 @@ export function CategoryBackdrop({ category }: { category: ReturnType<typeof get
               width: piece.size + "rem",
               rotate: piece.turn + "deg",
               opacity: piece.opacity,
-              backgroundImage: 'url("/images/scatter/' + category.id + '-' + piece.asset + '.webp")',
+              backgroundImage: 'url("/images/scatter/' + scatter + '-' + piece.asset + '.webp")',
             }}
           />
         ))}
