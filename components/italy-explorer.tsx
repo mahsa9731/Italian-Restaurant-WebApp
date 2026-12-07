@@ -1,11 +1,11 @@
-import { CakeSlice, ChefHat, Compass, CookingPot, CupSoda, Leaf, Pizza, Salad, Soup, Wheat } from "lucide-react";
+import { CakeSlice, ChefHat, Compass, CookingPot, CupSoda, Leaf, Pizza, Salad, Sandwich, Soup, Wheat } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 
 import { categories, type CategoryId } from "@/lib/menu";
 
 const categoryIcons = {
   pasta: CookingPot, pizza: Pizza, antipasti: Salad, risotto: Wheat,
-  mains: ChefHat, soups: Soup, sides: Leaf, dessert: CakeSlice, drinks: CupSoda,
+  mains: ChefHat, soups: Soup, sides: Leaf, bread: Sandwich, dessert: CakeSlice, drinks: CupSoda,
 };
 
 export function ItalyExplorer({

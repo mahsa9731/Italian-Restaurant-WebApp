@@ -29,6 +29,7 @@ export const categories = [
   { id: "antipasti", label: "پیش‌غذا", title: "پیش‌غذاهای", city: "کاپری", cityImage: "/images/cities/antipasti.webp" },
   { id: "soups", label: "سوپ", title: "سوپ‌های", city: "فلورانس", cityImage: "/images/catalog/cities/florence.webp" },
   { id: "sides", label: "سالاد و کنارغذا", title: "سالاد و کنارغذاهای", city: "کاتانیا", cityImage: "/images/catalog/cities/catania.webp" },
+  { id: "bread", label: "نان ایتالیایی", title: "نان‌های ایتالیاییِ", city: "تورین", cityImage: "/images/catalog/cities/turin.webp" },
   { id: "dessert", label: "دسر", title: "دسرهای", city: "ترویزو", cityImage: "/images/cities/dessert.webp" },
   { id: "drinks", label: "نوشیدنی", title: "نوشیدنی‌های", city: "تریسته", cityImage: "/images/cities/drinks.webp" },
 ] as const;

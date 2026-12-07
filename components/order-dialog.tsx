@@ -160,18 +160,6 @@ export function OrderDialog({ id, initial, backTo, onBack, onRestore }: {
             </li>
           </ol>}
           {order.issue && <p className="checkout-notice" role="status">{paymentNotes[order.issue]}</p>}
-          <div className="order-actions">
-            {phase === "payment" && order.checkout_url && <Button asChild>
-              <a href={order.checkout_url}><CreditCard size={18} aria-hidden="true" /> ادامهٔ پرداخت</a>
-            </Button>}
-            {phase === "payment" && !payAtPickup && !order.checkout_url && order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired" &&
-              <Button type="button" disabled={retrying} onClick={() => void retryPayment()}>
-                <CreditCard size={18} aria-hidden="true" /> {retrying ? "ارتباط با درگاه…" : "پرداخت سفارش"}
-              </Button>}
-            {!!order.items.length && order.issue === "welcome_expired" && <Button type="button"
-              onClick={() => onRestore(order.items)}><ShoppingBag size={18} aria-hidden="true" /> بازگرداندن آیتم‌ها به سبد</Button>}
-            {backButton}
-          </div>
           <details className="receipt-details">
             <summary><ReceiptText size={18} aria-hidden="true" /> جزئیات رسید <Price value={order.total_toman} /></summary>
             <ul role="list">{order.lines.map((line, index) => <li key={index}>
@@ -192,6 +180,18 @@ export function OrderDialog({ id, initial, backTo, onBack, onRestore }: {
               <div><dt>شناسهٔ سفارش</dt><dd><bdi dir="ltr">{order.order_id}</bdi></dd></div>
             </dl>
           </details>
+          <div className="order-actions">
+            {phase === "payment" && order.checkout_url && <Button asChild>
+              <a href={order.checkout_url}><CreditCard size={18} aria-hidden="true" /> ادامهٔ پرداخت</a>
+            </Button>}
+            {phase === "payment" && !payAtPickup && !order.checkout_url && order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired" &&
+              <Button type="button" disabled={retrying} onClick={() => void retryPayment()}>
+                <CreditCard size={18} aria-hidden="true" /> {retrying ? "ارتباط با درگاه…" : "پرداخت سفارش"}
+              </Button>}
+            {!!order.items.length && order.issue === "welcome_expired" && <Button type="button"
+              onClick={() => onRestore(order.items)}><ShoppingBag size={18} aria-hidden="true" /> بازگرداندن آیتم‌ها به سبد</Button>}
+            {backButton}
+          </div>
         </>
       )}
     </>

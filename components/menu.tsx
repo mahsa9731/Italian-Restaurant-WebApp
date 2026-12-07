@@ -46,6 +46,7 @@ const storyLabels = {
   mains: "داستان غذای اصلی",
   soups: "داستان سوپ",
   sides: "داستان سالاد و کنارغذا",
+  bread: "داستان نان ایتالیایی",
   dessert: "داستان دسر",
   drinks: "داستان نوشیدنی",
 } satisfies Record<CategoryId, string>;
@@ -312,7 +313,8 @@ export function Menu() {
                 sort={sort}
                 count={activeMenu.length}
                 categoryTitle={category.title}
-                countLabel={categoryId === "drinks" ? "نوشیدنی" : categoryId === "pizza" ? "پیتزا" : "غذا"}
+                countLabel={categoryId === "drinks" ? "نوشیدنی" : categoryId === "pizza" ? "پیتزا"
+                  : categoryId === "bread" ? "نان" : "غذا"}
                 onPreference={setPreference}
                 onSort={setSort}
                 onReset={() => { setPreference("all"); setSort("menu"); }}

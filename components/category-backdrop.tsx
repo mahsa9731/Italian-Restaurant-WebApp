@@ -10,6 +10,7 @@ const themes = {
   mains: { seed: 131, scatter: "pizza" },
   soups: { seed: 499, scatter: "antipasti" },
   sides: { seed: 691, scatter: "antipasti" },
+  bread: { seed: 773, scatter: "antipasti" },
   dessert: { seed: 853, scatter: "dessert" },
   drinks: { seed: 967, scatter: "drinks" },
 };
