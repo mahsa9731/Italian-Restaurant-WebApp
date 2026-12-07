@@ -58,6 +58,7 @@ export function Menu() {
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
   const dialogOpener = useRef<HTMLElement | null>(null);
+  const dialogContent = useRef<HTMLDivElement>(null);
   const searchTarget = useRef<Dish["id"] | null>(null);
   const pendingAnchor = useRef<string | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -79,6 +80,9 @@ export function Menu() {
   if (sort === "quick") activeMenu.sort((a, b) => getDish(a.dishId).minutes - getDish(b.dishId).minutes);
   const dishIds = activeMenu.map(({ dishId }) => dishId);
   const canCustomize = dishIds.some((id) => getDish(id).toppingIds.length > 0);
+  const dialogKind = dialog?.kind;
+  const dialogResource = dialog?.kind === "order" ? dialog.id
+    : dialog?.kind === "customize" || dialog?.kind === "story" ? dialog.dishId : null;
   const storyDish = dialog?.kind === "story" ? getDish(dialog.dishId) : null;
   const orderDialog = dialog?.kind === "order" ? dialog : null;
   const orderBack = orderDialog?.from === "cart" && checkout.account?.signedIn ? "account" : orderDialog?.from;
@@ -100,6 +104,19 @@ export function Menu() {
   useEffect(() => {
     if (checkout.openedOrder) setDialog({ kind: "order", id: checkout.openedOrder, from: "cart", fresh: true });
   }, [checkout.openedOrder]);
+
+  useEffect(() => {
+    if (!dialogKind) return;
+    const frame = window.requestAnimationFrame(() => {
+      const content = dialogContent.current;
+      if (!content) return;
+      content.scrollTop = 0;
+      const target = content.querySelector<HTMLElement>("[data-dialog-initial-focus]")
+        ?? content.querySelector<HTMLElement>("[data-dialog-title]");
+      target?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [dialogKind, dialogResource]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -172,12 +189,10 @@ export function Menu() {
       return [...byKey.values()];
     });
     setDialog({ kind: "cart" });
-    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
   }
 
   function returnToCart() {
     setDialog((current) => current?.kind === "account" && current.fromCart ? { kind: "cart" } : current);
-    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-cart-title]")?.focus({ preventScroll: true }));
   }
 
   function openDialog(opener: HTMLElement, nextDialog: MenuDialog) {
@@ -266,6 +281,10 @@ export function Menu() {
   return (
     <DirectionProvider dir="rtl">
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
+        <nav className="skip-links" aria-label="پرش به بخش‌های صفحه">
+          <a href="#menu">رفتن به منو</a>
+          <a href="#menu-shortcuts">رفتن به میان‌برهای منو و سبد</a>
+        </nav>
         <div className="menu-layout menu-theme" data-category={categoryId}>
           <MenuHeader
             dishes={dishIds}
@@ -275,15 +294,15 @@ export function Menu() {
             onAccount={(opener) => openDialog(opener, { kind: "account" })}
           />
 
-          <div ref={scrollArea} className="menu-scroll" role="region" aria-label="محتوای منو" tabIndex={0}>
+          <div ref={scrollArea} className="menu-scroll">
             <motion.div className="menu-scroll-progress" aria-hidden="true"
               style={{ scaleX: reduceMotion ? scrollYProgress : scrollProgress }} />
             <CategoryBackdrop key={category.id} category={category} />
-            <main id="menu" className="frame main" tabIndex={-1}>
+            <main id="menu" className="frame main" aria-labelledby="menu-title" tabIndex={-1}>
               <div className="menu-heading">
                 <div className="category-heading-copy">
                   <span className="category-city"><MapPin size={16} aria-hidden="true" /> {category.city}، ایتالیا</span>
-                  <h1>{category.title} {restaurantName}</h1>
+                  <h1 id="menu-title">{category.title} {restaurantName}</h1>
                 </div>
                 <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
               </div>
@@ -293,6 +312,7 @@ export function Menu() {
                 preference={preference}
                 sort={sort}
                 count={activeMenu.length}
+                categoryTitle={category.title}
                 countLabel={categoryId === "drinks" ? "نوشیدنی" : categoryId === "pizza" ? "پیتزا" : "غذا"}
                 onPreference={setPreference}
                 onSort={setSort}
@@ -300,6 +320,7 @@ export function Menu() {
               />
               <motion.div
                 key={categoryId}
+                id="menu-results"
                 className="menu-cards"
                 initial={reduceMotion ? false : { x: categoryDirection.current * 16 }}
                 animate={{ x: 0 }}
@@ -371,9 +392,12 @@ export function Menu() {
           </div>
         )}
 
-        <div role="status" className={feedbackText ? "cart-feedback" : "sr-only"}>{feedbackText}</div>
+        <div role="status" aria-atomic="true" className="sr-only">{!dialog && feedbackText}</div>
+        {feedbackText && <div className="cart-feedback" aria-hidden="true">{feedbackText}</div>}
 
         <DialogContent
+          ref={dialogContent}
+          onOpenAutoFocus={(event) => event.preventDefault()}
           className={customization ? "menu-dialog menu-theme customize-dialog"
             : storyDish ? "menu-dialog menu-theme story-dialog"
             : dialog?.kind === "order" ? "menu-dialog menu-theme order-dialog" : "menu-dialog menu-theme"}
@@ -385,11 +409,14 @@ export function Menu() {
               searchTarget.current = null;
               window.history.pushState(window.history.state, "", "#" + hash);
               const card = document.getElementById(hash);
-              card?.focus({ preventScroll: true });
-              card?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+              (card ?? document.getElementById("menu"))?.focus({ preventScroll: true });
+              card?.scrollIntoView({ block: "start", behavior: "instant" });
             } else {
-              dialogOpener.current?.focus({ preventScroll: true });
+              const opener = dialogOpener.current;
+              (opener?.isConnected && opener.getClientRects().length ? opener : document.getElementById("menu"))
+                ?.focus({ preventScroll: true });
             }
+            dialogOpener.current = null;
           }}
         >
           {dialog?.kind === "search" && <MenuSearch menu={restaurantMenu} onSelect={selectSearchResult} />}
@@ -414,12 +441,7 @@ export function Menu() {
             fresh={Boolean(orderDialog.fresh)}
             initial={orderDialog.fresh && checkout.currentOrder?.order_id === orderDialog.id ? checkout.currentOrder : null}
             backTo={orderBack}
-            onBack={() => {
-              setDialog({ kind: orderBack });
-              window.requestAnimationFrame(() =>
-                document.querySelector<HTMLElement>("[data-" + orderBack + "-title]")?.focus({ preventScroll: true })
-              );
-            }}
+            onBack={() => setDialog({ kind: orderBack })}
             onRestore={restoreOrderItems}
           />}
 

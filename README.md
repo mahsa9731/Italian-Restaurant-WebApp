@@ -10,6 +10,7 @@ A Persian-language menu and ordering app for **Forno a Legna**, a single Italian
 
 ## Features
 
+- **Keyboard and screen reader support** with skip links, Persian accessible names, dialog focus management, and announcements for cart and checkout changes.
 - **Responsive, right-to-left menu** with search, taste filters, sorting, and navigation shortcuts. Each item's details appear above the card on phones and on the right on wider screens.
 - **Order customization** with animated add-on previews and live price updates. The drinks menu has 16 Italian options, including ristretto, shakerato, cedrata, and a non-alcoholic spritz.
 - **A story for every item** with a dedicated illustration of Giulia, a short write-up, and a link for further reading.

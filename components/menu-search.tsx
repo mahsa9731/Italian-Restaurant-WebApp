@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getCategory, getDish, type Dish } from "@/lib/menu";
+import { formatNumber, getCategory, getDish, type Dish } from "@/lib/menu";
 import { Price } from "./price";
 
 function searchKey(value: string) {
@@ -37,6 +37,7 @@ export function MenuSearch({
         <Search size={19} aria-hidden="true" />
         <input
           type="search"
+          data-dialog-initial-focus
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -44,8 +45,11 @@ export function MenuSearch({
           aria-label="عبارت جست‌وجو"
         />
       </label>
-      {results.length ? (
-        <ul className="menu-search-results" aria-label="نتیجه‌های جست‌وجو">
+      <p className={results.length ? "sr-only" : "menu-search-empty"} role="status" aria-atomic="true">
+        {results.length ? formatNumber(results.length) + " نتیجه در منو" : "موردی با این عبارت پیدا نشد."}
+      </p>
+      {results.length > 0 && (
+        <ul role="list" className="menu-search-results" aria-label="نتیجه‌های جست‌وجو">
           {results.map(({ dishId, price }) => (
             <li key={dishId}>
               <button type="button" onClick={() => onSelect(dishId)}>
@@ -58,7 +62,7 @@ export function MenuSearch({
             </li>
           ))}
         </ul>
-      ) : <p className="menu-search-empty" role="status">موردی با این عبارت پیدا نشد.</p>}
+      )}
     </>
   );
 }

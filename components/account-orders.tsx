@@ -48,7 +48,7 @@ export function AccountOrders({ onOrder }: { onOrder: (id: string) => void }) {
       <h3 id="account-orders-title"><History size={19} aria-hidden="true" /> سفارش‌های من</h3>
       {busy && !page && <p role="status">داریم سفارش‌هات رو می‌گیریم…</p>}
       {page?.orders.length === 0 && <p>هنوز سفارشی با این حساب ثبت نکردی.</p>}
-      {!!page?.orders.length && <ul>
+      {!!page?.orders.length && <ul role="list">
         {page.orders.map((order) => {
           const paid = order.status === "paid";
           return <li key={order.order_id}>

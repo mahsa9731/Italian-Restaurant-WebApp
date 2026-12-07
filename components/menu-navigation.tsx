@@ -7,12 +7,15 @@ import { formatNumber, getDish, type Dish } from "@/lib/menu";
 export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
   return (
     <nav className={className} data-many={dishes.length > 6} aria-label="آیتم‌های این دسته">
-      {dishes.map((dish) => (
-        <a key={dish} href={"#dish-" + dish}>
-          <ArrowDownToLine size={14} aria-hidden="true" />
-          {getDish(dish).shape}
-        </a>
-      ))}
+      {dishes.map((id) => {
+        const { shape, name } = getDish(id);
+        return (
+          <a key={id} href={"#dish-" + id} aria-label={shape === name ? undefined : shape + "، " + name}>
+            <ArrowDownToLine size={14} aria-hidden="true" />
+            {shape}
+          </a>
+        );
+      })}
     </nav>
   );
 }
@@ -102,7 +105,7 @@ export function MenuShortcuts({
   onCustomize: (opener: HTMLElement) => void;
 }) {
   return (
-    <nav className="menu-shortcuts" data-customizable={canCustomize} aria-label="میان‌برهای منو">
+    <nav id="menu-shortcuts" tabIndex={-1} className="menu-shortcuts" data-customizable={canCustomize} aria-label="میان‌برهای منو">
       <a href="#italy" className="shortcut">
         <Compass size={20} aria-hidden="true" />
         <span>ایتالیا رو بگرد</span>

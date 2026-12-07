@@ -64,11 +64,40 @@
     line-height: 1.65;
   }
   button { cursor: pointer; }
-  button:focus-visible, a:focus-visible {
+  :is(a, button, input, select, summary, [tabindex="-1"]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
   }
 }
+
+.skip-links {
+  position: fixed;
+  z-index: 35;
+  inset-block-start: calc(var(--safe-top) + .55rem);
+  inset-inline: max(var(--page-inset), var(--safe-side));
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  pointer-events: none;
+}
+.skip-links a:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-links a:focus {
+  pointer-events: auto;
+  padding: .55rem .85rem;
+  border-radius: .6rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+}
+.dish-panel:focus-visible { outline-offset: -.2rem; }
 
 .frame {
   width: min(65rem, calc(100% - 2 * (var(--page-inset) + var(--safe-side))));

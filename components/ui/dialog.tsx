@@ -33,5 +33,7 @@ export function DialogContent({ className, children, ...props }: React.Component
   );
 }
 
-export const DialogTitle = DialogPrimitive.Title;
+export function DialogTitle(props: React.ComponentProps<typeof DialogPrimitive.Title>) {
+  return <DialogPrimitive.Title {...props} tabIndex={-1} data-dialog-title />;
+}
 export const DialogDescription = DialogPrimitive.Description;

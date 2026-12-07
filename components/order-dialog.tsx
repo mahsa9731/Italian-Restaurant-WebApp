@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChefHat, ClipboardList, CreditCard, Flame, History, ReceiptText, ShoppingBag } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -69,15 +69,10 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
   const [retrying, setRetrying] = useState(false);
   const [version, setVersion] = useState(0);
   const [paidOnRetry, setPaidOnRetry] = useState(false);
-  const title = useRef<HTMLHeadingElement>(null);
   const { icon: BackIcon, label: backLabel } = receiptBack[backTo];
   const backButton = <Button type="button" variant="outline" onClick={onBack}>
     <BackIcon size={17} aria-hidden="true" /> {backLabel}
   </Button>;
-
-  useEffect(() => {
-    title.current?.focus({ preventScroll: true });
-  }, []);
 
   useEffect(() => {
     if (initial && !version) return;
@@ -115,7 +110,7 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
   const preparing = paid && (fresh || paidOnRetry);
   return (
     <>
-      <DialogTitle ref={title} tabIndex={-1} className="dialog-heading">
+      <DialogTitle className="dialog-heading">
         {preparing ? "سفارشت به آشپزخانه رسید" : paid ? "رسید سفارش پرداخت‌شده" : "رسید سفارش"}
       </DialogTitle>
       <DialogDescription className="dialog-description">
@@ -123,7 +118,11 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
           : paid ? "پرداخت این سفارش تأیید شده و جزئیات رسید در دسترسه."
           : order ? "سفارشت ثبت شد. بعد از تأیید پرداخت وارد صف آماده‌سازی می‌شه." : "وضعیت و جزئیات سفارش"}
       </DialogDescription>
-      {!order && !error && <p className="order-loading" role="status">داریم وضعیت سفارشت رو می‌گیریم…</p>}
+      <p className={!order && !error ? "order-loading" : "sr-only"} role="status" aria-atomic="true">
+        {error ? "" : preparing ? "پرداخت تأیید شد و سفارش در صف آماده‌سازیه."
+          : paid ? "پرداخت این سفارش تأیید شده."
+          : order ? "سفارش ثبت شده و در انتظار پرداخته." : "داریم وضعیت سفارشت رو می‌گیریم…"}
+      </p>
       {error && <p className="checkout-notice" role="alert">{error}</p>}
       {!order && error && <div className="order-actions">
         <Button type="button" variant="outline" onClick={() => {
@@ -135,7 +134,7 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
       {order && (
         <>
           <KitchenPass order={order} preparing={preparing} />
-          <ol className="order-stages" aria-label="مراحل سفارش">
+          <ol role="list" className="order-stages" aria-label="مراحل سفارش">
             <li data-done="true"><ClipboardList size={17} aria-hidden="true" /> ثبت سفارش</li>
             <li data-done={paid} aria-current={paid ? undefined : "step"}>
               {paid ? <Check size={17} aria-hidden="true" /> : <CreditCard size={17} aria-hidden="true" />}
@@ -161,7 +160,7 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
           </div>
           <details className="receipt-details">
             <summary><ReceiptText size={18} aria-hidden="true" /> جزئیات رسید <Price value={order.total_toman} /></summary>
-            <ul>{order.lines.map((line, index) => <li key={index}>
+            <ul role="list">{order.lines.map((line, index) => <li key={index}>
               <div>
                 <strong>{line.dish} · {formatNumber(line.quantity)} عدد</strong>
                 {line.restaurant !== restaurantName && <span>رستوران {line.restaurant}</span>}

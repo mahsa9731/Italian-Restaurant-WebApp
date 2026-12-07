@@ -27,6 +27,7 @@ export function ItalyExplorer({
               type="button"
               className="italy-category"
               aria-pressed={id === activeCategory}
+              aria-controls="menu-results"
               onClick={() => onSelect(id)}
             >
               {id === activeCategory && (

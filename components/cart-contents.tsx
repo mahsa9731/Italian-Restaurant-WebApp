@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CookingPot, CreditCard, KeyRound, Minus, Plus, ReceiptText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export function CartContents({
   onOrder: (id: string) => void;
 }) {
   const [code, setCode] = useState(checkout.discountCode);
+  const title = useRef<HTMLHeadingElement>(null);
   const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
   const { account, appliedDiscount, notice, busy, quoteBusy } = checkout;
   const isMember = account?.signedIn;
@@ -32,7 +33,7 @@ export function CartContents({
 
   return (
     <>
-      <DialogTitle data-cart-title tabIndex={-1} className="dialog-heading">سبد سفارش</DialogTitle>
+      <DialogTitle ref={title} className="dialog-heading">سبد سفارش</DialogTitle>
       <DialogDescription className="dialog-description">غذاها و نوشیدنی‌هایی که انتخاب کردی.</DialogDescription>
       {items.length === 0 ? (
         <div className="cart-empty">
@@ -41,11 +42,13 @@ export function CartContents({
         </div>
       ) : (
         <>
-          <ul className="cart-lines">
+          <ul role="list" className="cart-lines">
             {items.map((item) => {
               const dish = getDish(item.dishId);
               const toppings = getToppings(item.toppingIds);
               const key = cartLineKey(item);
+              const variantLabel = dish.name + (toppings.length
+                ? "، با " + toppings.map(({ name }) => name).join("، ") : "، بدون افزودنی");
               const unitPrice = cartLinePrice(item);
 
               return (
@@ -60,13 +63,13 @@ export function CartContents({
                     <span className="cart-line-total"><span>جمع این مورد</span><Price value={unitPrice * item.quantity} /></span>
                     <span className="cart-unit-price"><span>هر عدد</span><Price value={unitPrice} /></span>
                   </div>
-                  <div className="cart-quantity" role="group" aria-label={"تعداد " + dish.name}>
+                  <div className="cart-quantity" role="group" aria-label={"تعداد " + variantLabel}>
                     <Button
                       className="cart-step"
                       variant="outline"
                       size="icon"
                       type="button"
-                      aria-label={"افزایش تعداد " + dish.name}
+                      aria-label={"افزایش تعداد " + variantLabel}
                       onClick={() => onQuantityChange(key, 1)}
                     >
                       <Plus size={17} aria-hidden="true" />
@@ -77,8 +80,11 @@ export function CartContents({
                       variant="outline"
                       size="icon"
                       type="button"
-                      aria-label={item.quantity === 1 ? "حذف " + dish.name : "کاهش تعداد " + dish.name}
-                      onClick={() => onQuantityChange(key, -1)}
+                      aria-label={(item.quantity === 1 ? "حذف " : "کاهش تعداد ") + variantLabel}
+                      onClick={() => {
+                        if (item.quantity === 1) title.current?.focus();
+                        onQuantityChange(key, -1);
+                      }}
                     >
                       <Minus size={17} aria-hidden="true" />
                     </Button>
@@ -87,7 +93,7 @@ export function CartContents({
               );
             })}
           </ul>
-          <div className="cart-total" aria-live="polite" aria-atomic="true">
+          <div className="cart-total">
             <div>
               <strong>جمع سبد</strong>
               <span className="cart-summary-count"><bdi>{formatNumber(count)}</bdi> عدد در سبد</span>
@@ -109,6 +115,7 @@ export function CartContents({
                 <div className="cart-discount-actions">
                   <input
                     id="cart-discount-code"
+                    aria-describedby={savedCode ? undefined : "cart-discount-hint"}
                     dir="ltr"
                     autoComplete="off"
                     spellCheck={false}
@@ -128,7 +135,9 @@ export function CartContents({
                     </Button>
                   )}
                 </div>
-                {!savedCode && <p className="text-sm">با اعمال کد، تخفیف فقط برای همین ترکیب سبد ثبت می‌شه و کد منقضی می‌شه.</p>}
+                {!savedCode && <p id="cart-discount-hint" className="text-sm">
+                  با اعمال کد، تخفیف فقط برای همین ترکیب سبد ثبت می‌شه و کد منقضی می‌شه.
+                </p>}
                 {checkout.discountCartChanged && <p className="text-sm" role="status">
                   تخفیف برای ترکیب قبلی سبد ثبت شده. سبد رو به حالت قبل برگردون یا کد رو حذف کن.
                 </p>}
@@ -139,7 +148,7 @@ export function CartContents({
                   }}>حذف کد</Button>
                 )}
                 {appliedDiscount && (
-                  <dl className="cart-discount-totals" aria-live="polite">
+                  <dl className="cart-discount-totals">
                     <div><dt>تخفیف</dt><dd><Price value={appliedDiscount.discount_toman} /></dd></div>
                     <div><dt>مبلغ قابل پرداخت</dt><dd><Price value={appliedDiscount.total_toman} /></dd></div>
                   </dl>
@@ -164,7 +173,15 @@ export function CartContents({
       {lastOrder && <Button className="last-order" type="button" variant="outline" onClick={() => onOrder(lastOrder)}>
         <ReceiptText size={17} aria-hidden="true" /> رسید آخرین سفارش
       </Button>}
-      <div role="status" className={notice ? "checkout-notice" : "sr-only"}>{notice?.text}</div>
+      <div className="sr-only" role="status" aria-atomic="true">
+        {count > 0 ? formatNumber(count) + " آیتم در سبد، جمع " + formatNumber(total) + " تومان" : "سبد سفارش خالیه."}
+      </div>
+      <div className="sr-only" role="status" aria-atomic="true">
+        {appliedDiscount && ("کد تخفیف اعمال شد. مبلغ قابل پرداخت " + formatNumber(appliedDiscount.total_toman) + " تومان")}
+      </div>
+      <div role="status" aria-atomic="true" className={notice ? "checkout-notice" : "sr-only"}>
+        {notice?.text ?? (busy ? "داریم سفارشت رو ثبت می‌کنیم." : quoteBusy ? "در حال بررسی کد تخفیف." : "")}
+      </div>
     </>
   );
 }

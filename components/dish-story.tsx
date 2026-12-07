@@ -13,7 +13,7 @@ export function DishStory({ dish }: { dish: Dish }) {
         <h3><BookOpen size={14} aria-hidden="true" /> داستان کوتاه</h3>
         <p>
           {dish.history}{" "}
-          <a className="story-source" href={dish.historySource} target="_blank" rel="noreferrer" aria-label={"منبع داستان " + dish.name}>
+          <a className="story-source" href={dish.historySource} target="_blank" rel="noreferrer" aria-label={"منبع داستان " + dish.name + "، در زبانهٔ جدید"}>
             <ExternalLink size={12} aria-hidden="true" /> منبع
           </a>
         </p>

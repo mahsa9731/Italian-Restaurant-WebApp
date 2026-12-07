@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, LogIn, LogOut, UserRoundPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,14 +20,9 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
   const [busy, setBusy] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const pending = useRef(false);
-  const cameFromCart = Boolean(onBack);
   const registering = mode === "register";
   const SubmitIcon = registering ? UserRoundPlus : LogIn;
   const SwitchIcon = registering ? LogIn : UserRoundPlus;
-
-  useEffect(() => {
-    if (cameFromCart) title.current?.focus({ preventScroll: true });
-  }, [cameFromCart]);
 
   async function run(action: AccountAction) {
     if (pending.current) return;
@@ -36,8 +31,8 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
     setError("");
     try {
       const next = await onAction(action);
-      if (next.signedIn) onSignedIn?.();
-      else title.current?.focus({ preventScroll: true });
+      if (next.signedIn && onSignedIn) onSignedIn();
+      else window.requestAnimationFrame(() => title.current?.focus());
     } catch (issue) {
       setError(issue instanceof TypeError ? "ارتباط با بخش حساب برقرار نشد. دوباره تلاش کن."
         : issue instanceof Error ? issue.message : "دوباره تلاش کن.");
@@ -55,7 +50,7 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
 
   return (
     <>
-      <DialogTitle ref={title} data-account-title tabIndex={-1} className="dialog-heading">
+      <DialogTitle ref={title} className="dialog-heading">
         {(account?.signedIn ? "حساب " : registering ? "ساخت حساب " : "ورود به ") + restaurantName}
       </DialogTitle>
       <DialogDescription className="dialog-description">
@@ -95,7 +90,11 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
             </Button>
           </form>
           <Button className="account-alternate" type="button" variant="outline" disabled={busy}
-            onClick={() => { setError(""); setMode(registering ? "login" : "register"); }}>
+            onClick={() => {
+              setError("");
+              setMode(registering ? "login" : "register");
+              window.requestAnimationFrame(() => title.current?.focus());
+            }}>
             <SwitchIcon size={17} aria-hidden="true" />
             {registering ? "قبلاً حساب ساختم" : "حساب جدید بساز"}
           </Button>

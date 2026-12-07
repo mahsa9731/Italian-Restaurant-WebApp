@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ClipboardCheck, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,11 @@ export function OrderTracking({ signedIn, lastOrderId, onOrder }: {
 }) {
   const [id, setId] = useState("");
   const [error, setError] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
 
   return (
     <>
-      <DialogTitle className="dialog-heading" data-tracking-title tabIndex={-1}>پیگیری سفارش</DialogTitle>
+      <DialogTitle className="dialog-heading">پیگیری سفارش</DialogTitle>
       <DialogDescription className="dialog-description">
         وضعیت پرداخت و جزئیات رسید سفارشت رو اینجا ببین.
       </DialogDescription>
@@ -30,11 +31,14 @@ export function OrderTracking({ signedIn, lastOrderId, onOrder }: {
         event.preventDefault();
         const value = id.trim().toLowerCase();
         if (orderIdPattern.test(value)) onOrder(value);
-        else setError(true);
+        else {
+          setError(true);
+          field.current?.focus();
+        }
       }}>
         <label htmlFor="tracking-id">شناسهٔ سفارش</label>
         <div className="cart-discount-actions">
-          <input id="tracking-id" dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false}
+          <input id="tracking-id" ref={field} dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false}
             aria-invalid={error} aria-describedby={error ? "tracking-error" : undefined}
             maxLength={54} value={id} onChange={(event) => { setId(event.target.value); setError(false); }} />
           <Button type="submit" variant={lastOrderId ? "outline" : "default"} disabled={!id.trim()}>

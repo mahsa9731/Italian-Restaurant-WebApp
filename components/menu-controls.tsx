@@ -11,6 +11,7 @@ export function MenuControls({
   sort,
   count,
   countLabel,
+  categoryTitle,
   onPreference,
   onSort,
   onReset,
@@ -19,6 +20,7 @@ export function MenuControls({
   preference: DishPreference | "all";
   sort: MenuSort;
   count: number;
+  categoryTitle: string;
   countLabel: "غذا" | "نوشیدنی" | "پیتزا";
   onPreference: (value: DishPreference | "all") => void;
   onSort: (value: MenuSort) => void;
@@ -51,7 +53,9 @@ export function MenuControls({
             {menuSorts.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
           </select>
         </label>
-        <span className="menu-result-count" role="status">{formatNumber(count)} {countLabel}</span>
+        <span className="menu-result-count" role="status" aria-atomic="true">
+          <span className="sr-only">{categoryTitle}، </span>{formatNumber(count)} {countLabel}
+        </span>
         {(preference !== "all" || sort !== "menu") &&
           <button
             className="menu-reset"

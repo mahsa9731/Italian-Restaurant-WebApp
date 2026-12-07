@@ -34,24 +34,24 @@ export function DishCustomizer({
   return (
     <>
       <DialogTitle className="dialog-heading">شخصی‌سازی {dish.name}</DialogTitle>
-      <DialogDescription className="dialog-description">افزودنی‌ها رو انتخاب کن و نتیجه رو روی تصویر ببین.</DialogDescription>
+      <DialogDescription className="dialog-description">افزودنی‌ها رو انتخاب کن. با هر تغییر، جمع سفارش به‌روز می‌شه.</DialogDescription>
 
       <div className="customize-workspace">
         <figure className="customize-preview">
           <DishPhoto dish={dish} selectedIds={selectedIds} />
           <figcaption className="customize-preview-caption">
             <span><bdi>{formatNumber(selectedIds.length)}</bdi> افزودنی انتخاب شده</span>
-            <button className="customize-clear" type="button" disabled={!selectedIds.length} onClick={clearChoices}>
+            <button className="customize-clear" type="button" disabled={!selectedIds.length} aria-label="پاک کردن همهٔ افزودنی‌ها" onClick={clearChoices}>
               <RotateCcw size={14} aria-hidden="true" />
               پاک کردن
             </button>
           </figcaption>
         </figure>
-        <ToppingChoices toppingIds={dish.toppingIds} selectedIds={selectedIds} onToggle={onToggle} gridRef={choices} />
+        <ToppingChoices dishName={dish.name} toppingIds={dish.toppingIds} selectedIds={selectedIds} onToggle={onToggle} gridRef={choices} />
       </div>
 
       <div className="customize-actions">
-        <div className="customize-prices" aria-live="polite" aria-atomic="true">
+        <div className="customize-prices">
           <dl className="customize-breakdown">
             <div>
               <dt>قیمت پایه</dt>
@@ -62,7 +62,7 @@ export function DishCustomizer({
               <dd><Price value={toppingCost} /></dd>
             </div>
           </dl>
-          <div className="order-total customize-total">
+          <div className="order-total customize-total" role="status" aria-atomic="true">
             <span className="order-label">جمع سفارش</span>
             <Price value={basePrice + toppingCost} />
           </div>

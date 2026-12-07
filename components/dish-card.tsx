@@ -30,8 +30,9 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
   const [showSummary, setShowSummary] = useState(false);
   const customizable = dish.toppingIds.length > 0;
   const toppingButtons = useRef<HTMLDivElement>(null);
+  const summaryToggle = useRef<HTMLButtonElement>(null);
   const heroPhoto = useRef<HTMLDivElement>(null);
-  const hero = useRef<HTMLElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ container: scrollArea, target: hero, offset: ["start end", "end start"] });
   const photoOffset = useSpring(useTransform(scrollYProgress, [0, .5, 1], [13, 0, -13]),
@@ -40,7 +41,6 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
   const toppingTotal = selected.reduce((sum, topping) => sum + topping.price, 0);
   const hasToppings = selected.length > 0;
   const titleId = dish.id + "-title";
-  const toppingsId = dish.id + "-toppings";
   const summaryId = dish.id + "-summary";
   const timeNoteId = dish.id + "-time-note";
 
@@ -67,11 +67,29 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
   function removeFromSummary(id: ToppingId) {
     toggleFromCard(id);
     if (selected.length === 1) closeSummary();
+    else summaryToggle.current?.focus({ preventScroll: true });
   }
 
   return (
     <article className="dish-panel" data-customizable={customizable} id={"dish-" + dish.id} aria-labelledby={titleId} tabIndex={-1}>
-      <aside className="dish-rail" aria-label={"مشخصات " + dish.name}>
+      <div className="dish-hero" ref={hero}>
+        <div className="dish-info">
+          <p className="dish-kicker">{getCategory(dish.category).label}</p>
+          <h2 id={titleId}>{dish.name}</h2>
+          <p className="dish-description">{dish.description}</p>
+          <div className="base-price">
+            <Price value={basePrice} />
+            <span>{customizable ? "قیمت پایه" : "قیمت"}</span>
+          </div>
+        </div>
+        <div className="hero-photo" ref={heroPhoto}>
+          <motion.div style={{ y: reduce ? 0 : photoOffset }}>
+            <DishPhoto dish={dish} selectedIds={selectedIds} featured={featured} />
+          </motion.div>
+        </div>
+      </div>
+
+      <div className="dish-rail" role="group" aria-label={"مشخصات " + dish.name}>
         <dl>
           <div>
             <dt>زمان آماده‌سازی</dt>
@@ -112,6 +130,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
               variant="outline"
               className="rail-customize"
               aria-haspopup="dialog"
+              aria-label={"شخصی‌سازی " + dish.name}
               onClick={(event) => onCustomize(event.currentTarget)}
             >
               <SlidersHorizontal size={15} aria-hidden="true" />
@@ -119,46 +138,32 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
             </Button>
           )}
         </div>
-      </aside>
-
-      <section className="dish-hero" aria-labelledby={titleId} ref={hero}>
-        <div className="dish-info">
-          <p className="dish-kicker">{getCategory(dish.category).label}</p>
-          <h2 id={titleId}>{dish.name}</h2>
-          <p className="dish-description">{dish.description}</p>
-          <div className="base-price">
-            <Price value={basePrice} />
-            <span>{customizable ? "قیمت پایه" : "قیمت"}</span>
-          </div>
-        </div>
-        <div className="hero-photo" ref={heroPhoto}>
-          <motion.div style={{ y: reduce ? 0 : photoOffset }}>
-            <DishPhoto dish={dish} selectedIds={selectedIds} featured={featured} />
-          </motion.div>
-        </div>
-      </section>
+      </div>
 
       {customizable && (
-        <section className="toppings-section" aria-labelledby={toppingsId}>
+        <div className="toppings-section">
           <div className="toppings-heading">
-            <h3 id={toppingsId}>افزودنی‌های دلخواه</h3>
+            <h3>افزودنی‌های دلخواه <span className="sr-only">برای {dish.name}</span></h3>
             <span>اختیاری</span>
           </div>
           <ToppingChoices
+            dishName={dish.name}
             toppingIds={dish.toppingIds}
             selectedIds={selectedIds}
             onToggle={toggleFromCard}
             gridRef={toppingButtons}
           />
-        </section>
+        </div>
       )}
 
       <div className="dish-order">
         <div className="order-details">
           <span className="order-label">{customizable ? "جمع با افزودنی‌ها" : "قیمت"}</span>
-          <div className="order-total" aria-live="polite"><Price value={basePrice + toppingTotal} /></div>
+          <div className="order-total" role="status" aria-atomic="true">
+            <span className="sr-only">جمع {dish.name}، </span><Price value={basePrice + toppingTotal} />
+          </div>
         </div>
-        <Button type="button" size="lg" className="order-button" onClick={() => onAdd(dish.id, selectedIds)}>
+        <Button type="button" size="lg" className="order-button" aria-label={"افزودن به سبد، " + dish.name} onClick={() => onAdd(dish.id, selectedIds)}>
           <ShoppingBag size={17} aria-hidden="true" />
           افزودن به سبد
         </Button>
@@ -167,6 +172,7 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
             <div className="selection-heading">
               <button
                 className="summary-toggle"
+                ref={summaryToggle}
                 type="button"
                 aria-expanded={showSummary}
                 aria-controls={summaryId}
@@ -175,11 +181,11 @@ export function DishCard({ dish, basePrice, featured, selectedIds, scrollArea, o
                 <ChevronDown size={15} aria-hidden="true" />
                 {formatNumber(selected.length)} افزودنی انتخاب شده
               </button>
-              <button className="clear-toppings" type="button" onClick={clearSelection}>
+              <button className="clear-toppings" type="button" aria-label={"پاک کردن افزودنی‌های " + dish.name} onClick={clearSelection}>
                 <Trash2 size={14} aria-hidden="true" /> پاک کردن
               </button>
             </div>
-            <ul className="selection-list" id={summaryId} hidden={!showSummary}>
+            <ul role="list" className="selection-list" id={summaryId} hidden={!showSummary}>
               {selected.map((topping) => (
                 <li key={topping.id}>
                   <span>{topping.name}</span>
