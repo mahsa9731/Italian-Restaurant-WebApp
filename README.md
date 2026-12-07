@@ -77,7 +77,7 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 
 The hosted app serves the static frontend and the API from a single **Cloudflare Worker**. To run the server, bind a D1 database as `DB` and apply the migrations in [drizzle/](drizzle/). The Worker stores salted Argon2id password hashes and hashed session tokens. Browser sessions use Secure, HttpOnly cookies. Customers who used the previous sign-in flow create a new local account. Legacy account and order records remain in D1 under their original owner IDs.
 
-When the catalog changes, increment its revision in [worker/catalog.ts](worker/catalog.ts). The Worker records that revision in D1 on the first catalog read and uses published prices and add-on eligibility for new orders. For the hosted build, push the source and build with `CATALOG_MEDIA_COMMIT="$(git rev-parse HEAD)" npm run build`. The Worker serves the larger catalog artwork and city images at the same URLs from that exact public source commit. A regular local build embeds the images directly.
+When the catalog changes, increment its revision in [worker/catalog.ts](worker/catalog.ts). The Worker records that revision in D1 on the first catalog read and uses published prices and add-on eligibility for new orders. For the hosted build, push the source and build with `CATALOG_MEDIA_COMMIT="$(git rev-parse HEAD)" npm run build`. The Worker redirects larger artwork and city image requests to the matching files in that exact public source commit. A regular local build embeds the images directly.
 
 Live payments are currently disabled in the demo. To enable payments, set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret. Orders stay `pending` while the secret is unset. [Example environment variable](.env.example)
 
