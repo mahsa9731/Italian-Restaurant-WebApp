@@ -1,24 +1,8 @@
-import { ArrowDownToLine, BookOpen, Compass, ReceiptText, Search, ShoppingBag, SlidersHorizontal, UserRound } from "lucide-react";
+import { BookOpen, Compass, ReceiptText, Search, ShoppingBag, SlidersHorizontal, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { brandLogo, restaurantName } from "@/lib/brand";
-import { formatNumber, getDish, type Dish } from "@/lib/menu";
-
-export function DishNavigation({ dishes, className }: { dishes: readonly Dish["id"][]; className: string }) {
-  return (
-    <nav className={className} data-many={dishes.length > 6} aria-label="آیتم‌های این دسته">
-      {dishes.map((id) => {
-        const { shape, name } = getDish(id);
-        return (
-          <a key={id} href={"#dish-" + id} aria-label={shape === name ? undefined : shape + "، " + name}>
-            <ArrowDownToLine size={14} aria-hidden="true" />
-            {shape}
-          </a>
-        );
-      })}
-    </nav>
-  );
-}
+import { formatNumber } from "@/lib/menu";
 
 type NavigationActions = {
   cartCount: number;
@@ -27,13 +11,11 @@ type NavigationActions = {
 };
 
 export function MenuHeader({
-  dishes,
-  cartCount,
+  username,
   onSearch,
-  onCart,
   onAccount,
-}: Pick<NavigationActions, "cartCount" | "onCart"> & {
-  dishes: readonly Dish["id"][];
+}: {
+  username: string | null;
   onSearch: (opener: HTMLElement) => void;
   onAccount: (opener: HTMLElement) => void;
 }) {
@@ -48,19 +30,7 @@ export function MenuHeader({
             <img src={brandLogo.src} width={brandLogo.width} height={brandLogo.height} alt="" />
           </span>
         </a>
-        <DishNavigation dishes={dishes} className="dish-switcher header-dishes" />
         <div className="header-actions">
-          <Button
-            type="button"
-            variant="outline"
-            className="account-trigger"
-            aria-haspopup="dialog"
-            aria-label="حساب کاربری"
-            onClick={(event) => onAccount(event.currentTarget)}
-          >
-            <UserRound size={18} aria-hidden="true" />
-            <span className="account-trigger-label">حساب کاربری</span>
-          </Button>
           <Button
             type="button"
             variant="outline"
@@ -75,14 +45,14 @@ export function MenuHeader({
           <Button
             type="button"
             variant="outline"
-            className="cart-trigger"
+            className="account-trigger"
+            data-signed-in={Boolean(username)}
             aria-haspopup="dialog"
-            aria-label={"سبد سفارش، " + formatNumber(cartCount) + " آیتم"}
-            onClick={(event) => onCart(event.currentTarget)}
+            aria-label={username ? "چاو، " + username + " · حساب کاربری" : "حساب کاربری"}
+            onClick={(event) => onAccount(event.currentTarget)}
           >
-            <ShoppingBag size={17} aria-hidden="true" />
-            <span className="cart-trigger-label">سبد سفارش</span>
-            <span className="cart-count" aria-hidden="true">{formatNumber(cartCount)}</span>
+            <UserRound size={18} aria-hidden="true" />
+            <span className="account-trigger-label">{username ? <>چاو، <bdi>{username}</bdi></> : "حساب کاربری"}</span>
           </Button>
         </div>
       </div>

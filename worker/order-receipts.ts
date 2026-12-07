@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { restaurantName } from "../lib/brand";
 import { archivedRestaurantNames, dishes, toppings, type CartLine } from "../lib/menu";
-import { welcomeLimit, welcomePercent, type OrderReceipt, type ReceiptLine, type WelcomeOffer } from "../lib/order";
+import { welcomeLimit, welcomePercent, type OrderReceipt, type PaymentMethod, type ReceiptLine, type WelcomeOffer } from "../lib/order";
 import { digest, uuid } from "./identity";
 
 export type Order = {
@@ -14,6 +14,8 @@ export type Order = {
   status: OrderReceipt["status"];
   authority: string | null;
   payment_reference: string | null;
+  payment_method: PaymentMethod;
+  preparation_minutes: number | null;
   welcome_slot: number | null;
   created_at: number;
   updated_at: number;
@@ -30,6 +32,8 @@ export function describeLines(items: CartLine[], unitPrices?: readonly number[])
 }
 
 export function receipt(order: Order, issue?: string): OrderReceipt {
+  const startedAt = order.payment_method === "at_pickup" ? order.created_at
+    : order.status === "paid" ? order.updated_at : null;
   return {
     order_id: order.id,
     status: order.status,
@@ -39,6 +43,12 @@ export function receipt(order: Order, issue?: string): OrderReceipt {
     created_at: order.created_at,
     paid_at: order.status === "paid" ? order.updated_at : null,
     payment_reference: order.payment_reference,
+    payment_method: order.payment_method,
+    pickup: order.preparation_minutes === null ? null : {
+      minutes: order.preparation_minutes,
+      ready_at: startedAt === null ? null : startedAt + order.preparation_minutes * 60_000,
+      server_time: Date.now(),
+    },
     lines: order.receipt_json ? JSON.parse(order.receipt_json) : describeLines(JSON.parse(order.lines_json)),
     checkout_url: order.status === "awaiting_payment" && order.authority
       ? "https://www.zarinpal.com/pg/StartPay/" + order.authority : null,

@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { Check, ChefHat, ClipboardList, CreditCard, Flame, History, ReceiptText, ShoppingBag } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { ChefHat, ClipboardList, CreditCard, History, ReceiptText, ShoppingBag, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { restaurantName } from "@/lib/brand";
-import { dishes, formatNumber, type CartLine } from "@/lib/menu";
+import { formatNumber, type CartLine } from "@/lib/menu";
 import type { SubmittedOrder } from "@/lib/order";
 import { Price } from "./price";
+import { KitchenPass, type KitchenPhase } from "./kitchen-pass";
 
 const orderDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tehran" });
+const pickupTime = new Intl.DateTimeFormat("fa-IR", { timeStyle: "short", timeZone: "Asia/Tehran" });
+const clockDigits = new Intl.NumberFormat("fa-IR", { minimumIntegerDigits: 2, useGrouping: false });
 const paymentNotes: Record<string, string> = {
   gateway_unconfigured: "درگاه پرداخت فعلاً فعال نیست. رسید سفارشت ذخیره شد.",
   gateway_error: "ارتباط با درگاه قطع شد. می‌تونی دوباره همین سفارش رو پرداخت کنی.",
@@ -18,36 +20,28 @@ const paymentNotes: Record<string, string> = {
   welcome_expired: "کد این سفارش منقضی شده. می‌تونی آیتم‌ها رو دوباره به سبد برگردونی.",
 };
 
-function KitchenPass({ order, preparing }: { order: SubmittedOrder; preparing: boolean }) {
-  const reduced = useReducedMotion();
-  const paid = order.status === "paid";
-  const dish = dishes.find(({ id }) => id === order.items[0]?.dishId);
-  const items = order.lines.reduce((sum, line) => sum + line.quantity, 0);
-  return (
-    <div className="kitchen-pass" data-paid={paid} data-preparing={preparing}>
-      <div className="kitchen-counter" aria-hidden="true">
-        <span className="kitchen-grid" />
-        <div className="kitchen-hatch">
-          <div className="kitchen-halo" />
-          {dish && <motion.img className="kitchen-dish" src={dish.image} alt=""
-            initial={reduced ? false : { opacity: 0, scale: .8, y: 25 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 180, damping: 22 }} />}
-          <div className="kitchen-steam"><span /><span /><span /></div>
-          <div className="kitchen-flame">{preparing ? <Flame size={18} /> : <ChefHat size={18} />}</div>
-        </div>
-      </div>
-      <motion.div className="kitchen-ticket" initial={reduced ? false : { opacity: 0, y: -36, rotate: -6 }}
-        animate={{ opacity: 1, y: 0, rotate: -2 }} transition={{ type: "spring", stiffness: 200, damping: 23, delay: .12 }}>
-        <div className="kitchen-ticket-pin" aria-hidden="true" />
-        <span className="kitchen-ticket-brand"><ReceiptText size={16} aria-hidden="true" /> فیش آشپزخانه</span>
-        <small className="kitchen-ticket-restaurant">{restaurantName}</small>
-        <strong>{preparing ? "در صف آماده‌سازی" : paid ? "پرداخت تأیید شد" : "در انتظار پرداخت"}</strong>
-        <span>{formatNumber(items)} آیتم در سفارش</span>
-        <bdi dir="ltr">#{order.order_id.slice(0, 8).toUpperCase()}</bdi>
-      </motion.div>
-    </div>
-  );
+function usePickupCountdown(pickup: SubmittedOrder["pickup"]) {
+  const [sample, setSample] = useState<{ pickup: NonNullable<SubmittedOrder["pickup"]>; now: number } | null>(null);
+  useEffect(() => {
+    if (!pickup || pickup.ready_at === null || pickup.ready_at <= pickup.server_time) return;
+    const readyAt = pickup.ready_at;
+    const start = performance.now();
+    const tick = () => {
+      const now = pickup.server_time + performance.now() - start;
+      setSample({ pickup, now });
+      if (now >= readyAt) window.clearInterval(timer);
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [pickup]);
+
+  if (!pickup || pickup.ready_at === null) return null;
+  const now = sample?.pickup === pickup ? sample.now : pickup.server_time;
+  return Math.max(0, Math.ceil((pickup.ready_at - now) / 1000));
 }
 
 const receiptBack = {
@@ -56,10 +50,9 @@ const receiptBack = {
   tracking: { icon: ReceiptText, label: "پیگیری سفارش" },
 };
 
-export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
+export function OrderDialog({ id, initial, backTo, onBack, onRestore }: {
   id: string;
   initial: SubmittedOrder | null;
-  fresh: boolean;
   backTo: keyof typeof receiptBack;
   onBack: () => void;
   onRestore: (items: CartLine[]) => void;
@@ -68,7 +61,7 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
   const [error, setError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [version, setVersion] = useState(0);
-  const [paidOnRetry, setPaidOnRetry] = useState(false);
+  const remaining = usePickupCountdown(order?.pickup ?? null);
   const { icon: BackIcon, label: backLabel } = receiptBack[backTo];
   const backButton = <Button type="button" variant="outline" onClick={onBack}>
     <BackIcon size={17} aria-hidden="true" /> {backLabel}
@@ -97,7 +90,6 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
       if (!response.ok) throw new Error();
       const next = await response.json() as SubmittedOrder;
       setOrder(next);
-      if (next.status === "paid") setPaidOnRetry(true);
       if (next.checkout_url) window.location.assign(next.checkout_url);
     } catch {
       setError("ارتباط با بخش پرداخت برقرار نشد. دوباره تلاش کن.");
@@ -107,21 +99,27 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
   }
 
   const paid = order?.status === "paid";
-  const preparing = paid && (fresh || paidOnRetry);
+  const payAtPickup = order?.payment_method === "at_pickup";
+  const phase: KitchenPhase = remaining === 0 ? "pickup"
+    : remaining !== null ? "preparing" : paid ? "receipt" : "payment";
+  const minutesLeft = remaining === null ? 0 : Math.floor(remaining / 60);
+  const secondsLeft = remaining === null ? 0 : remaining % 60;
+  const description = !order ? "وضعیت و جزئیات سفارش"
+    : phase === "pickup" ? "زمان تقریبی آماده‌سازی تموم شد. برای تحویل، شمارهٔ سفارش رو به پیشخوان نشون بده."
+    : phase === "preparing" ? "سفارشت در حال آماده‌سازیه. وقتی تایمر تموم شد، به پیشخوان سر بزن."
+    : paid ? "پرداخت این سفارش تأیید شده و جزئیات رسید در دسترسه."
+    : "سفارشت ثبت شد. بعد از تأیید پرداخت، آماده‌سازی شروع می‌شه.";
   return (
     <>
       <DialogTitle className="dialog-heading">
-        {preparing ? "سفارشت به آشپزخانه رسید" : paid ? "رسید سفارش پرداخت‌شده" : "رسید سفارش"}
+        {phase === "pickup" ? "وقت تحویل سفارشته" : phase === "preparing" ? "سفارشت در حال آماده‌سازیه"
+          : paid ? "رسید سفارش پرداخت‌شده" : "رسید سفارش"}
       </DialogTitle>
       <DialogDescription className="dialog-description">
-        {preparing ? "پرداختت تأیید شد و سفارشت در صف آماده‌سازیه."
-          : paid ? "پرداخت این سفارش تأیید شده و جزئیات رسید در دسترسه."
-          : order ? "سفارشت ثبت شد. بعد از تأیید پرداخت وارد صف آماده‌سازی می‌شه." : "وضعیت و جزئیات سفارش"}
+        {description}
       </DialogDescription>
       <p className={!order && !error ? "order-loading" : "sr-only"} role="status" aria-atomic="true">
-        {error ? "" : preparing ? "پرداخت تأیید شد و سفارش در صف آماده‌سازیه."
-          : paid ? "پرداخت این سفارش تأیید شده."
-          : order ? "سفارش ثبت شده و در انتظار پرداخته." : "داریم وضعیت سفارشت رو می‌گیریم…"}
+        {error ? "" : order ? description : "داریم وضعیت سفارشت رو می‌گیریم…"}
       </p>
       {error && <p className="checkout-notice" role="alert">{error}</p>}
       {!order && error && <div className="order-actions">
@@ -133,24 +131,40 @@ export function OrderDialog({ id, initial, fresh, backTo, onBack, onRestore }: {
       </div>}
       {order && (
         <>
-          <KitchenPass order={order} preparing={preparing} />
-          <ol role="list" className="order-stages" aria-label="مراحل سفارش">
+          <KitchenPass order={order} phase={phase} />
+          {order.pickup && order.pickup.ready_at !== null && <section className="pickup-panel" data-phase={phase} aria-labelledby="pickup-title">
+            {phase === "preparing" ? <>
+              <div>
+                <h3 id="pickup-title">آماده‌سازی حدود {formatNumber(order.pickup.minutes)} دقیقه</h3>
+                <p>زمان تقریبی تحویل <time dateTime={new Date(order.pickup.ready_at).toISOString()}>
+                  {pickupTime.format(order.pickup.ready_at)}
+                </time></p>
+              </div>
+              <div className="pickup-timer" role="timer" aria-label="زمان باقی‌مانده">
+                <bdi dir="ltr" aria-hidden="true">{clockDigits.format(minutesLeft)}:{clockDigits.format(secondsLeft)}</bdi>
+                <span className="sr-only">{formatNumber(minutesLeft)} دقیقه و {formatNumber(secondsLeft)} ثانیه</span>
+              </div>
+              <progress max={order.pickup.minutes * 60} value={Math.max(0, order.pickup.minutes * 60 - (remaining ?? 0))}
+                aria-label="پیشرفت زمان تقریبی آماده‌سازی" />
+            </> : <h3 id="pickup-title"><Store size={20} aria-hidden="true" /> تحویل حضوری از پیشخوان</h3>}
+            {payAtPickup && !paid && <p className="pickup-payment">پرداخت هنگام تحویل · <Price value={order.total_toman} /></p>}
+          </section>}
+          {phase !== "receipt" && <ol role="list" className="order-stages" aria-label="مراحل سفارش">
             <li data-done="true"><ClipboardList size={17} aria-hidden="true" /> ثبت سفارش</li>
-            <li data-done={paid} aria-current={paid ? undefined : "step"}>
-              {paid ? <Check size={17} aria-hidden="true" /> : <CreditCard size={17} aria-hidden="true" />}
-              {paid ? "پرداخت شد" : "در انتظار پرداخت"}
+            <li data-done={phase === "pickup"} aria-current={phase === "pickup" ? undefined : "step"}>
+              {phase === "payment" ? <CreditCard size={17} aria-hidden="true" /> : <ChefHat size={17} aria-hidden="true" />}
+              {phase === "payment" ? "در انتظار پرداخت" : "آماده‌سازی"}
             </li>
-            <li data-done={paid} aria-current={paid ? "step" : undefined}>
-              {paid && !preparing ? <ReceiptText size={17} aria-hidden="true" /> : <ChefHat size={17} aria-hidden="true" />}
-              {paid && !preparing ? "رسید ذخیره شد" : "صف آشپزخانه"}
+            <li aria-current={phase === "pickup" ? "step" : undefined}>
+              <Store size={17} aria-hidden="true" /> تحویل حضوری
             </li>
-          </ol>
+          </ol>}
           {order.issue && <p className="checkout-notice" role="status">{paymentNotes[order.issue]}</p>}
           <div className="order-actions">
-            {!paid && order.checkout_url && <Button asChild>
+            {phase === "payment" && order.checkout_url && <Button asChild>
               <a href={order.checkout_url}><CreditCard size={18} aria-hidden="true" /> ادامهٔ پرداخت</a>
             </Button>}
-            {!paid && !order.checkout_url && order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired" &&
+            {phase === "payment" && !payAtPickup && !order.checkout_url && order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired" &&
               <Button type="button" disabled={retrying} onClick={() => void retryPayment()}>
                 <CreditCard size={18} aria-hidden="true" /> {retrying ? "ارتباط با درگاه…" : "پرداخت سفارش"}
               </Button>}

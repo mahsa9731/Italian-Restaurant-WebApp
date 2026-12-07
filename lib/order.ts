@@ -3,6 +3,8 @@ import type { CartLine } from "./menu";
 export const welcomeLimit = 3;
 export const welcomePercent = 10;
 
+export type PaymentMethod = "online" | "at_pickup";
+
 export type WelcomeOffer = {
   code: string;
   purchase: number;
@@ -27,6 +29,8 @@ export type OrderReceipt = {
   created_at: number;
   paid_at: number | null;
   payment_reference: string | null;
+  payment_method: PaymentMethod;
+  pickup: { minutes: number; ready_at: number | null; server_time: number } | null;
   lines: ReceiptLine[];
   checkout_url: string | null;
   issue?: string;

@@ -14,7 +14,7 @@ import { DishPhoto } from "@/components/dish-photo";
 import { OrderDialog } from "@/components/order-dialog";
 import { OrderTracking } from "@/components/order-tracking";
 import { MenuSearch } from "@/components/menu-search";
-import { DishNavigation, MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
+import { MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { DishCard } from "@/components/dish-card";
 import { ItalyExplorer } from "@/components/italy-explorer";
 import { StoryDialog } from "@/components/story-dialog";
@@ -291,10 +291,8 @@ export function Menu() {
         </nav>
         <div className="menu-layout menu-theme" data-category={categoryId}>
           <MenuHeader
-            dishes={dishIds}
-            cartCount={cartCount}
+            username={checkout.account?.username ?? null}
             onSearch={(opener) => openDialog(opener, { kind: "search" })}
-            onCart={(opener) => openDialog(opener, { kind: "cart" })}
             onAccount={(opener) => openDialog(opener, { kind: "account" })}
           />
 
@@ -304,11 +302,8 @@ export function Menu() {
             <CategoryBackdrop key={category.id} category={category} />
             <main id="menu" className="frame main" aria-labelledby="menu-title" tabIndex={-1}>
               <div className="menu-heading">
-                <div className="category-heading-copy">
-                  <span className="category-city"><MapPin size={16} aria-hidden="true" /> {category.city}، ایتالیا</span>
-                  <h1 id="menu-title">{category.title} {restaurantName}</h1>
-                </div>
-                <DishNavigation dishes={dishIds} className="dish-switcher menu-dishes" />
+                <span className="category-city"><MapPin size={16} aria-hidden="true" /> {category.city}، ایتالیا</span>
+                <h1 id="menu-title">{category.title} {restaurantName}</h1>
               </div>
               <ItalyExplorer activeCategory={categoryId} onSelect={selectCategory} />
               <MenuControls
@@ -442,7 +437,6 @@ export function Menu() {
           />}
 
           {orderDialog && orderBack && <OrderDialog key={orderDialog.id} id={orderDialog.id}
-            fresh={Boolean(orderDialog.fresh)}
             initial={orderDialog.fresh && checkout.currentOrder?.order_id === orderDialog.id ? checkout.currentOrder : null}
             backTo={orderBack}
             onBack={() => setDialog({ kind: orderBack })}

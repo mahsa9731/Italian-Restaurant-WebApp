@@ -3,7 +3,9 @@ import { ArrowRight, LogIn, LogOut, UserRoundPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { passwordMaxLength, passwordMinLength } from "@/lib/account";
 import { restaurantName } from "@/lib/brand";
+import { formatNumber } from "@/lib/menu";
 import type { AccountAction, OrderAccount } from "@/lib/use-checkout";
 import { AccountOrders, WelcomeCard } from "./account-orders";
 
@@ -81,8 +83,11 @@ export function AccountDialog({ account, onAction, onBack, onSignedIn, onOrder }
             <label htmlFor="account-password">گذرواژه</label>
             <input key={mode} id="account-password" name="password" dir="ltr" type="password"
               autoComplete={registering ? "new-password" : "current-password"}
-              aria-describedby={registering ? "password-help" : undefined} required minLength={12} maxLength={128} />
-            {registering && <p className="account-help" id="password-help">۱۲ تا ۱۲۸ نویسه انتخاب کن.</p>}
+              aria-describedby={registering ? "password-help" : undefined} required
+              minLength={passwordMinLength} maxLength={passwordMaxLength} />
+            {registering && <p className="account-help" id="password-help">
+              از {formatNumber(passwordMinLength)} تا {formatNumber(passwordMaxLength)} نویسه انتخاب کن.
+            </p>}
             {error && <p className="account-error" role="alert">{error}</p>}
             <Button type="submit" disabled={busy}>
               <SubmitIcon size={18} aria-hidden="true" />

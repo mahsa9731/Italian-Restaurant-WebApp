@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { argon2idAsync } from "@noble/hashes/argon2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { passwordMaxLength, passwordMinLength } from "../lib/account";
 import {
   accountCookie, digest, prepareAccount, sessionKey, setCookie, type CheckoutIdentity,
 } from "./identity";
@@ -37,7 +38,7 @@ async function parseCredentials(request: Request) {
     if (typeof body?.username !== "string" || typeof body?.password !== "string") return null;
     const username = body.username.trim().toLowerCase();
     const password = body.password;
-    return usernamePattern.test(username) && password.length >= 12 && password.length <= 128
+    return usernamePattern.test(username) && password.length >= passwordMinLength && password.length <= passwordMaxLength
       ? { username, password } : null;
   } catch {
     return null;

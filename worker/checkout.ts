@@ -70,7 +70,8 @@ async function createOrder(
     }
     const pricing = await priceCart(env.DB, lines);
     if (!pricing) return json({ error: "cart" }, 400);
-    const { subtotal, unitPrices } = pricing;
+    const { subtotal, unitPrices, preparationMinutes } = pricing;
+    const paymentMethod = env.ZARINPAL_MERCHANT_ID ? "online" : "at_pickup";
     const discount = application?.discount_toman ?? 0;
     const total = subtotal - discount;
     if (application) {
@@ -79,12 +80,13 @@ async function createOrder(
     }
     await env.DB.prepare(
       "INSERT INTO orders (id, owner_id, request_id, lines_json, receipt_json, total_toman, discount_code, " +
-      "discount_toman, welcome_slot, status, created_at, updated_at) " +
-      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ? WHERE ? IS NOT NULL OR NOT EXISTS " +
+      "discount_toman, welcome_slot, status, created_at, updated_at, payment_method, preparation_minutes) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ? WHERE ? IS NOT NULL OR NOT EXISTS " +
       "(SELECT 1 FROM discount_applications WHERE owner_id = ? AND request_id = ?) " +
       "ON CONFLICT(owner_id, request_id) DO NOTHING",
     ).bind(crypto.randomUUID(), owner, requestId, serialized, JSON.stringify(describeLines(lines, unitPrices)),
-      total, code, discount, application?.welcome_slot ?? null, now, now, code, owner, requestId).run();
+      total, code, discount, application?.welcome_slot ?? null, now, now, paymentMethod, preparationMinutes,
+      code, owner, requestId).run();
     order = await findOrder();
   }
   if (!order) return json({ error: "discount_cart_changed" }, 409);
@@ -94,6 +96,7 @@ async function createOrder(
 }
 
 async function startPayment(env: CheckoutEnv, url: URL, order: Order, member: string | null) {
+  if (order.payment_method === "at_pickup") return orderResponse(order);
   if (order.status === "paid" || order.status === "awaiting_payment") return orderResponse(order);
   if (!env.ZARINPAL_MERCHANT_ID) return orderResponse(order, "gateway_unconfigured");
 
@@ -212,7 +215,7 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
     if (url.pathname === "/api/menu" && request.method === "GET") return json(await loadCatalog(env.DB));
     if (url.pathname === "/api/payment/return" && request.method === "GET") return await paymentReturn(url, env);
     if (url.pathname === "/api/checkout" && request.method === "GET") {
-      await env.DB.prepare("SELECT id, receipt_json, welcome_slot FROM orders LIMIT 0").all();
+      await env.DB.prepare("SELECT id, receipt_json, welcome_slot, payment_method, preparation_minutes FROM orders LIMIT 0").all();
       await env.DB.prepare("SELECT code FROM discount_applications LIMIT 0").all();
       await loadCatalog(env.DB);
       return json({ ready: true, payments_enabled: Boolean(env.ZARINPAL_MERCHANT_ID) });
@@ -257,7 +260,8 @@ export async function checkout(request: Request, env: CheckoutEnv, url: URL) {
         if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
         return await startPayment(env, url, order, order.owner_id === identity.member ? identity.member : null);
       }
-      return orderResponse(order, !env.ZARINPAL_MERCHANT_ID && order.status === "pending" ? "gateway_unconfigured" : undefined);
+      return orderResponse(order, order.payment_method === "online" && !env.ZARINPAL_MERCHANT_ID &&
+        order.status === "pending" ? "gateway_unconfigured" : undefined);
     }
     return json({ error: "route" }, 404);
   } catch (error) {

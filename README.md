@@ -16,7 +16,8 @@ A Persian-language menu and ordering app for **Forno a Legna**, a single Italian
 - **A story for every item** with a dedicated illustration of Giulia, a short write-up, and a link for further reading.
 - **A shared cart across categories** that persists in the browser after a refresh.
 - **Order tracking** from the shortcut bar, with the latest receipt, lookup by order ID, and order history for signed-in customers.
-- **Guest checkout or sign-in** with optional discount codes for signed-in accounts.
+- **Pickup at the counter** with an illustrated preparation scene, a countdown, and collection instructions on the receipt.
+- **Guest checkout or sign-in** with optional discount codes for signed-in accounts. New passwords can be 8–128 characters.
 
 ## Local setup
 
@@ -54,7 +55,7 @@ The frontend uses the **Next.js App Router**, **React**, and **TypeScript**. **T
 
 1. The browser keeps cart selections in `localStorage` until checkout.
 2. On submission, the Worker validates add-ons, calculates the total from the catalog, and stores the order in D1 with an `order_id`. Retrying with the same request ID reuses the order.
-3. When registration succeeds, the app removes the submitted quantities from the cart and opens the receipt. The receipt is available for payment retries and shows the payment step until the Worker verifies a charge with Zarinpal.
+3. When registration succeeds, the app removes the submitted quantities from the cart and opens the receipt. Online orders start their preparation estimate at payment verification. Orders with payment at the counter start their estimate at registration.
 4. Signed-in customers can open orders and receipts from their account. New receipts retain the purchase-time item names, options, unit prices, and totals so catalog edits do not change them.
 
 Guest checkout uses a browser session cookie. Customers register or sign in with a username and password in Forno a Legna to use discount codes. The account shows a 10% code for each of the first three paid purchases. Each successful payment advances the code. While a customer is eligible, finish the active payment before starting another. Campaign codes configured in D1 can also be entered at checkout. Every code expires globally when applied. The discount stays available for the original account, cart, and checkout request, including after a page reload or request retry. Removing a discount keeps its code expired. The welcome code format `MIZ-` followed by 12 hexadecimal characters is reserved.
@@ -70,7 +71,7 @@ Guest checkout uses a browser session cookie. Customers register or sign in with
 | `GET /api/account/orders` | List the signed-in customer’s orders with cursor pagination |
 | `GET /api/account/welcome` | Get the current welcome offer for the signed-in customer |
 | `POST /api/discounts/quote` | Consume a code and bind the discounted total to a signed-in customer’s cart and request ID |
-| `POST /api/orders` | Submit a guest or account order and receive a payment link when payments are enabled |
+| `POST /api/orders` | Submit a guest or account pickup order and return its receipt and payment method |
 | `GET /api/orders/:id` | Read an order as its owner or from the original guest browser |
 | `POST /api/orders/:id/retry` | Resume payment for an existing order as its owner |
 | `GET /api/payment/return` | Verify payment on the server and redirect back to the menu |
@@ -79,7 +80,7 @@ The hosted app serves the static frontend and the API from a single **Cloudflare
 
 When the catalog changes, increment its revision in [worker/catalog.ts](worker/catalog.ts). The Worker records that revision in D1 on the first catalog read and uses published prices and add-on eligibility for new orders. For the hosted build, push the source and build with `CATALOG_MEDIA_COMMIT="$(git rev-parse HEAD)" npm run build`. The Worker redirects larger artwork and city image requests to the matching files in that exact public source commit. A regular local build embeds the images directly.
 
-Live payments are currently disabled in the demo. To enable payments, set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret. Orders stay `pending` while the secret is unset. [Example environment variable](.env.example)
+The demo collects payment at the counter. Set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret to enable online payments for new orders. The receipt uses the longest catalog preparation time in the order and stores that estimate when the order is placed. The countdown gives an estimated pickup time. Staff handle in-person collection and payment outside the app. [Example environment variable](.env.example)
 
 ## Git workflow
 

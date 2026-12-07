@@ -37,6 +37,7 @@ export async function priceCart(db: D1Database, lines: CartLine[]) {
   const toppings = new Map<string, number>(catalog.toppings.map(({ id, price }) => [id, price]));
   const unitPrices: number[] = [];
   let subtotal = 0;
+  let preparationMinutes = 0;
 
   for (const line of lines) {
     const dish = dishes.get(line.dishId);
@@ -50,6 +51,7 @@ export async function priceCart(db: D1Database, lines: CartLine[]) {
     }
     unitPrices.push(unitPrice);
     subtotal += unitPrice * line.quantity;
+    preparationMinutes = Math.max(preparationMinutes, dish.minutes);
   }
-  return { unitPrices, subtotal };
+  return { unitPrices, subtotal, preparationMinutes };
 }

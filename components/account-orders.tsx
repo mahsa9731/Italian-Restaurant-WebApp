@@ -57,7 +57,8 @@ export function AccountOrders({ onOrder }: { onOrder: (id: string) => void }) {
               <span>
                 <strong>{order.lines[0]?.dish ?? "سفارش " + restaurantName}{order.lines.length > 1
                   ? " و " + formatNumber(order.lines.length - 1) + " مورد دیگر" : ""}</strong>
-                <span>{orderDate.format(order.created_at)} · {paid ? "پرداخت‌شده" : "در انتظار پرداخت"}</span>
+                <span>{orderDate.format(order.created_at)} · {paid ? "پرداخت‌شده"
+                  : order.payment_method === "at_pickup" ? "پرداخت هنگام تحویل" : "در انتظار پرداخت"}</span>
               </span>
               <Price value={order.total_toman} />
             </button>

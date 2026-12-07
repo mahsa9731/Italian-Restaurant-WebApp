@@ -23,6 +23,8 @@ export const orders = sqliteTable("orders", {
   status: text("status", { enum: ["pending", "requesting", "awaiting_payment", "paid"] }).notNull(),
   authority: text("authority").unique(),
   paymentReference: text("payment_reference"),
+  paymentMethod: text("payment_method", { enum: ["online", "at_pickup"] }).notNull().default("online"),
+  preparationMinutes: integer("preparation_minutes"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 }, (table) => [

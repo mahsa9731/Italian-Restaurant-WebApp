@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { CookingPot, CreditCard, KeyRound, Minus, Plus, ReceiptText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CookingPot, CreditCard, KeyRound, Minus, Plus, ReceiptText, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -24,12 +24,23 @@ export function CartContents({
   onOrder: (id: string) => void;
 }) {
   const [code, setCode] = useState(checkout.discountCode);
+  const [onlinePayment, setOnlinePayment] = useState<boolean | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const total = items.reduce((sum, line) => sum + cartLinePrice(line) * line.quantity, 0);
   const { account, appliedDiscount, notice, busy, quoteBusy } = checkout;
   const isMember = account?.signedIn;
   const lastOrder = checkout.lastOrderId;
   const savedCode = checkout.discountCode;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/checkout", { signal: controller.signal }).then(async (response) => {
+      if (!response.ok) return;
+      const { payments_enabled } = await response.json() as { payments_enabled: boolean };
+      if (!controller.signal.aborted) setOnlinePayment(payments_enabled);
+    }).catch(() => { /* Keep registration available when the status check fails. */ });
+    return () => controller.abort();
+  }, []);
 
   return (
     <>
@@ -164,9 +175,14 @@ export function CartContents({
               </Button>
             </div>
           )}
+          <p className="cart-pickup-note">
+            <Store size={17} aria-hidden="true" />
+            {onlinePayment === false ? "پرداخت و تحویل سفارش در پیشخوان رستوران انجام می‌شه."
+              : "سفارش رو از پیشخوان رستوران تحویل بگیر."}
+          </p>
           <Button className="cart-checkout" type="button" disabled={busy || quoteBusy || Boolean(isMember && savedCode && !appliedDiscount)} onClick={checkout.finish}>
-            <CreditCard size={19} aria-hidden="true" />
-            {busy ? "داریم سفارشت رو ثبت می‌کنیم…" : isMember ? "نهایی کردن و پرداخت" : "ثبت و پرداخت سفارش مهمان"}
+            {onlinePayment ? <CreditCard size={19} aria-hidden="true" /> : <ReceiptText size={19} aria-hidden="true" />}
+            {busy ? "داریم سفارشت رو ثبت می‌کنیم…" : onlinePayment ? "ثبت سفارش و پرداخت" : "ثبت سفارش حضوری"}
           </Button>
         </>
       )}
