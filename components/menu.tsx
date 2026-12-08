@@ -13,6 +13,7 @@ import { DishCustomizer } from "@/components/dish-customizer";
 import { DishPhoto } from "@/components/dish-photo";
 import { OrderDialog } from "@/components/order-dialog";
 import { OrderTracking } from "@/components/order-tracking";
+import { PickupReadyDialog } from "@/components/pickup-ready-dialog";
 import { MenuSearch } from "@/components/menu-search";
 import { MenuHeader, MenuShortcuts } from "@/components/menu-navigation";
 import { DishCard } from "@/components/dish-card";
@@ -26,6 +27,7 @@ import {
 import { brandLogo, restaurantName } from "@/lib/brand";
 import { editCart, useCart } from "@/lib/cart-storage";
 import { useCheckout } from "@/lib/use-checkout";
+import { usePickupReadyPopup } from "@/lib/use-pickup-ready-popup";
 
 type MenuDialog =
   | { kind: "cart" | "tracking" | "search" }
@@ -58,6 +60,7 @@ export function Menu() {
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const cart = useCart();
   const checkout = useCheckout(cart);
+  const pickupPopup = usePickupReadyPopup(checkout.account?.scope, checkout.lastOrderId, checkout.currentOrder);
   const [feedback, setFeedback] = useState<MenuFeedback | null>(null);
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const [previewDishId, setPreviewDishId] = useState<Dish["id"] | null>(null);
@@ -443,6 +446,7 @@ export function Menu() {
             backTo={orderBack}
             onBack={() => setDialog({ kind: orderBack })}
             onRestore={restoreOrderItems}
+            onWatch={pickupPopup.watchOrder}
           />}
 
           {storyDish && <StoryDialog key={storyDish.id} dish={storyDish} />}
@@ -478,6 +482,7 @@ export function Menu() {
           )}
         </DialogContent>
       </Dialog>
+      <PickupReadyDialog orderId={pickupPopup.readyOrderId} onDismiss={pickupPopup.dismissReadyOrder} />
     </DirectionProvider>
   );
 }

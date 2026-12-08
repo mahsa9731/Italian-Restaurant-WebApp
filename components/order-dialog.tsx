@@ -50,12 +50,13 @@ const receiptBack = {
   tracking: { icon: ReceiptText, label: "پیگیری سفارش" },
 };
 
-export function OrderDialog({ id, initial, backTo, onBack, onRestore }: {
+export function OrderDialog({ id, initial, backTo, onBack, onRestore, onWatch }: {
   id: string;
   initial: SubmittedOrder | null;
   backTo: keyof typeof receiptBack;
   onBack: () => void;
   onRestore: (items: CartLine[]) => void;
+  onWatch: (order: SubmittedOrder) => void;
 }) {
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState("");
@@ -66,6 +67,10 @@ export function OrderDialog({ id, initial, backTo, onBack, onRestore }: {
   const backButton = <Button type="button" variant="outline" onClick={onBack}>
     <BackIcon size={17} aria-hidden="true" /> {backLabel}
   </Button>;
+
+  useEffect(() => {
+    if (order) onWatch(order);
+  }, [order, onWatch]);
 
   useEffect(() => {
     if (initial && !version) return;

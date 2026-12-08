@@ -1,0 +1,175 @@
+.overlay {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: #211b15a8;
+}
+
+.content {
+  position: fixed;
+  z-index: 61;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  inline-size: min(28rem, calc(100% - 1.5rem));
+  max-block-size: min(92dvh, 37rem);
+  overflow: auto;
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  padding-block-start: 2rem;
+  border: 1px solid #d6bd8b;
+  border-radius: 1.45rem;
+  background: linear-gradient(160deg, #fffdf6, #f8eedc);
+  color: #2e3927;
+  text-align: center;
+  box-shadow: 0 1.25rem 3.75rem #241c1666;
+}
+
+.title {
+  margin: 0;
+  padding-inline: 1.6rem;
+  font-size: clamp(1.3rem, 5vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.title:focus { outline: none; }
+
+.description {
+  max-inline-size: 30ch;
+  margin: 0;
+  color: #5d4c37;
+  font-size: .96rem;
+  line-height: 1.75;
+}
+
+.close {
+  position: absolute;
+  inset: .35rem auto auto .35rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+
+.scene {
+  position: relative;
+  inline-size: min(100%, 20rem);
+  block-size: clamp(8.7rem, 32dvh, 13.5rem);
+  border-radius: 1.2rem;
+  background: radial-gradient(ellipse at center, #ecd7aa96, transparent 70%);
+  --plate-size: clamp(8rem, 31dvh, 13rem);
+}
+
+.plate,
+.pizza {
+  position: absolute;
+  inset: 53% auto auto 50%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+}
+
+.plate {
+  inline-size: var(--plate-size);
+  filter: drop-shadow(0 .45rem .38rem #72552965);
+}
+
+.pizza { inline-size: calc(var(--plate-size) * .75); }
+
+.pizza img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.base,
+.ingredient { opacity: 0; }
+
+.ingredient {
+  position: absolute;
+  inset: 53% auto auto 50%;
+  inline-size: clamp(.85rem, 4vw, 1.35rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.check {
+  position: absolute;
+  inset: 77% auto auto calc(50% + var(--plate-size) * .31);
+  display: grid;
+  place-items: center;
+  inline-size: 2.55rem;
+  aspect-ratio: 1;
+  border: 3px solid #fcf6e8;
+  border-radius: 50%;
+  background: #3c5733;
+  color: white;
+  box-shadow: 0 .25rem .55rem #3b432d39;
+}
+
+.check svg { inline-size: 1.4rem; block-size: 1.4rem; }
+
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0;
+  padding: .38rem .65rem;
+  border: 1px solid #c9cdb5;
+  border-radius: .55rem;
+  background: #f0f0e2;
+  color: #364831;
+  font-size: .86rem;
+}
+
+.code bdi { font: 700 .9rem ui-monospace, monospace; }
+
+.confirm {
+  inline-size: min(100%, 12rem);
+  min-block-size: 2.75rem;
+  margin-block-start: .2rem;
+  background: #3c5733;
+  color: white;
+}
+
+.confirm:hover { background: #2e4727; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plate { animation: serve-plate 700ms 1.05s both; }
+  .pizza { animation: spin-pizza 1.95s cubic-bezier(.2, .75, .3, 1) both; }
+  .base { animation: cover-base .35s 1.12s both; }
+  .finished { animation: add-toppings .38s 1.12s both; }
+  .ingredient { animation: drop-ingredient .7s var(--delay) both; }
+  .check { animation: stamp-check .38s 1.83s both; }
+}
+
+@keyframes serve-plate {
+  from { opacity: 0; transform: translate(-50%, -30%) scale(.91); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes spin-pizza {
+  0% { opacity: 0; transform: translate(-50%, -68%) rotate(-48deg) scale(.8); }
+  30% { opacity: 1; }
+  57% { transform: translate(-50%, -63%) rotate(219deg) scale(.97); }
+  84% { transform: translate(-50%, -49%) rotate(316deg) scale(1.01); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(312deg) scale(1); }
+}
+
+@keyframes cover-base { from { opacity: 1; } to { opacity: 0; } }
+@keyframes add-toppings { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes drop-ingredient {
+  0% { opacity: 0; transform: translate(var(--x), calc(var(--y) - 4.1rem)) rotate(var(--turn)) scale(1.4); }
+  28%, 72% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(0) scale(.62); }
+}
+
+@keyframes stamp-check {
+  0% { opacity: 0; transform: scale(.3); }
+  75% { opacity: 1; transform: scale(1.13); }
+  100% { opacity: 1; transform: scale(1); }
+}
