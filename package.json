@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "next build && node scripts/build-worker.mjs",
+    "build:vercel": "FORNO_VERCEL_BUILD=1 next build",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate"
   },

@@ -82,6 +82,14 @@ When the catalog changes, increment its revision in [worker/catalog.ts](worker/c
 
 The demo collects payment at the counter. Set `ZARINPAL_MERCHANT_ID` as a Worker runtime secret to enable online payments for new orders. The receipt uses the longest catalog preparation time in the order and stores that estimate when the order is placed. The countdown gives an estimated pickup time. Staff handle in-person collection and payment outside the app. [Example environment variable](.env.example)
 
+## Deploy the frontend on Vercel
+
+Import this repository into a Vercel project. [vercel.json](vercel.json) selects the Next.js preset and runs `npm run build:vercel`. Keep the project root and output settings at their defaults.
+
+The Vercel build includes a same-origin `/api` route that forwards requests to the existing Cloudflare Worker. Both sites use the same D1 account and order data. Customers sign in on the Vercel domain to see their account history. Saved browser carts and guest sessions are specific to the domain where they were created. Set `FORNO_API_ORIGIN` in Vercel only when switching to another Worker. Use its HTTPS origin without a path.
+
+The shared checkout currently collects payment at pickup. Before enabling Zarinpal on the Vercel storefront, configure and verify a gateway return URL on its public origin.
+
 ## Git workflow
 
 Sync your working branch with GitHub before editing. Review the diff, run the relevant checks, then commit with a clear message and push the branch. The local `main` branch tracks `origin/main`. [Project decisions](DECISIONS.md)
