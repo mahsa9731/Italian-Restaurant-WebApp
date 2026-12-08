@@ -55,7 +55,7 @@ const storyLabels = {
 
 export function Menu() {
   const [categoryId, setCategoryId] = useState<CategoryId>("pasta");
-  const [preference, setPreference] = useState<DishPreference | "all">("all");
+  const [selectedPreferences, setSelectedPreferences] = useState<DishPreference[]>([]);
   const [sort, setSort] = useState<MenuSort>("menu");
   const [selections, setSelections] = useState<Record<string, ToppingId[]>>({});
   const cart = useCart();
@@ -77,12 +77,15 @@ export function Menu() {
 
   const category = getCategory(categoryId);
   const categoryMenu = restaurantMenu.filter(({ dishId }) => getDish(dishId).category === categoryId);
-  const availablePreferences = dishPreferences.filter(({ id }) =>
-    categoryMenu.some(({ dishId }) => getDish(dishId).preferences.some((tag) => tag === id))
-  );
   const activeMenu = categoryMenu.filter(({ dishId }) =>
-    preference === "all" || getDish(dishId).preferences.some((tag) => tag === preference)
+    selectedPreferences.every((preference) => getDish(dishId).preferences.some((tag) => tag === preference))
   );
+  const availablePreferences = dishPreferences
+    .filter(({ id }) => categoryMenu.some(({ dishId }) => getDish(dishId).preferences.some((tag) => tag === id)))
+    .map((option) => ({
+      ...option,
+      count: activeMenu.filter(({ dishId }) => getDish(dishId).preferences.some((tag) => tag === option.id)).length,
+    }));
   if (sort === "price-up") activeMenu.sort((a, b) => a.price - b.price);
   if (sort === "price-down") activeMenu.sort((a, b) => b.price - a.price);
   if (sort === "quick") activeMenu.sort((a, b) => getDish(a.dishId).minutes - getDish(b.dishId).minutes);
@@ -141,19 +144,19 @@ export function Menu() {
       const linkedCategory = categories.find(({ id }) => anchor === "category-" + id);
       if (linkedCategory) {
         setCategoryId(linkedCategory.id);
-        setPreference("all");
+        setSelectedPreferences([]);
         return;
       }
       const linkedDish = dishes.find(({ id }) => anchor === "dish-" + id);
       if (linkedDish) {
         if (!document.getElementById(anchor)) pendingAnchor.current = anchor;
         setCategoryId(linkedDish.category);
-        setPreference((current) =>
-          linkedDish.preferences.some((tag) => tag === current) ? current : "all"
+        setSelectedPreferences((current) =>
+          current.filter((preference) => linkedDish.preferences.some((tag) => tag === preference))
         );
       } else if (!anchor) {
         setCategoryId("pasta");
-        setPreference("all");
+        setSelectedPreferences([]);
       }
     }
 
@@ -173,7 +176,7 @@ export function Menu() {
       target.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
       pendingAnchor.current = null;
     }
-  }, [categoryId, preference, reduceMotion]);
+  }, [categoryId, selectedPreferences, reduceMotion]);
 
   function selectCategory(id: CategoryId) {
     if (id === categoryId) return;
@@ -182,7 +185,7 @@ export function Menu() {
     window.clearTimeout(previewTimer.current);
     setPreviewDishId(null);
     setCategoryId(id);
-    setPreference("all");
+    setSelectedPreferences([]);
     window.history.pushState(window.history.state, "", "#category-" + id);
   }
 
@@ -220,7 +223,7 @@ export function Menu() {
   function selectSearchResult(dishId: Dish["id"]) {
     searchTarget.current = dishId;
     setCategoryId(getDish(dishId).category);
-    setPreference("all");
+    setSelectedPreferences([]);
     setDialog(null);
   }
 
@@ -312,15 +315,18 @@ export function Menu() {
               <ItalyExplorer activeCategory={categoryId} onSelect={selectCategory} />
               <MenuControls
                 preferences={availablePreferences}
-                preference={preference}
+                selectedPreferences={selectedPreferences}
                 sort={sort}
                 count={activeMenu.length}
-                categoryTitle={category.title}
+                totalCount={categoryMenu.length}
+                categoryLabel={category.label}
                 countLabel={categoryId === "drinks" ? "نوشیدنی" : categoryId === "pizza" ? "پیتزا"
                   : categoryId === "bread" ? "نان" : "غذا"}
-                onPreference={setPreference}
+                onTogglePreference={(value) => setSelectedPreferences((current) => current.includes(value)
+                  ? current.filter((id) => id !== value) : [...current, value])}
+                onShowAll={() => setSelectedPreferences([])}
                 onSort={setSort}
-                onReset={() => { setPreference("all"); setSort("menu"); }}
+                onReset={() => { setSelectedPreferences([]); setSort("menu"); }}
               />
               <motion.div
                 key={categoryId}
