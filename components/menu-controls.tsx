@@ -1,7 +1,7 @@
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import {
   Apple, ArrowDownWideNarrow, Carrot, Check, ChevronDown, Coffee, CupSoda, Feather, FilterX, Flame,
-  GlassWater, LayoutGrid, Leaf, MilkOff, Snowflake, Thermometer,
+  GlassWater, LayoutGrid, Leaf, MilkOff, SlidersHorizontal, Snowflake, Thermometer, X,
 } from "lucide-react";
 
 import { formatNumber, menuSorts, type DishPreference, type MenuSort } from "@/lib/menu";
@@ -48,56 +48,90 @@ export function MenuControls({
   onReset: () => void;
 }) {
   const countId = useId();
+  const drawerId = useId();
+  const [expanded, setExpanded] = useState(true);
+  const filterToggle = useRef<HTMLButtonElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
   const sortControl = useRef<HTMLSelectElement>(null);
   const hasSelection = selectedPreferences.length > 0;
   return (
-    <div className="menu-controls">
-      {preferences.length > 0 && <div className="preference-filters" role="group" aria-label="فیلتر سلیقه">
-        <button ref={showAll} type="button" aria-pressed={!hasSelection} aria-controls="menu-results" onClick={onShowAll}>
-          <LayoutGrid size={15} aria-hidden="true" />
-          همه
-        </button>
-        {preferences.map(({ id, label, count: optionCount }) => {
-          const selected = selectedPreferences.includes(id);
-          const Icon = selected ? Check : preferenceIcons[id];
-          return (
-            <button type="button" key={id} aria-label={label} aria-pressed={selected} aria-controls="menu-results"
-              aria-describedby={countId + "-" + id} disabled={!selected && optionCount === 0}
-              onClick={() => onTogglePreference(id)}
-            >
-              <Icon size={15} aria-hidden="true" />
-              <span>{label}</span>
-              <span className="filter-count" aria-hidden="true">{formatNumber(optionCount)}</span>
-              <span className="sr-only" id={countId + "-" + id}>{formatNumber(optionCount)} نتیجه</span>
-            </button>
-          );
-        })}
-      </div>}
-      <div className="menu-control-actions">
+    <section className="menu-controls" aria-label="فیلتر و مرتب‌سازی منو" data-expanded={expanded && preferences.length > 0}>
+      <div className="menu-filter-toolbar">
+        {preferences.length > 0 && <button
+          ref={filterToggle}
+          type="button"
+          className="menu-filter-toggle"
+          aria-expanded={expanded}
+          aria-controls={drawerId}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <SlidersHorizontal size={17} aria-hidden="true" />
+          <span>فیلترها</span>
+          {hasSelection && <span className="menu-filter-selection">{formatNumber(selectedPreferences.length)}
+            <span className="sr-only"> انتخاب فعال</span>
+          </span>}
+          <ChevronDown className="menu-filter-chevron" size={14} aria-hidden="true" />
+        </button>}
         <span className="menu-result-count" role="status" aria-atomic="true">
           <span className="sr-only">{categoryLabel}، </span>
           <strong>{formatNumber(count)} {countLabel}</strong>
           {hasSelection && <span> از {formatNumber(totalCount)}</span>}
         </span>
-        <label className="menu-sort">
-          <ArrowDownWideNarrow className="menu-sort-icon" size={16} aria-hidden="true" />
-          <select ref={sortControl} aria-label="مرتب‌سازی غذاها" aria-controls="menu-results" value={sort}
-            onChange={(event) => onSort(event.target.value as MenuSort)}
+        <div className="menu-control-actions">
+          <label className="menu-sort">
+            <ArrowDownWideNarrow className="menu-sort-icon" size={16} aria-hidden="true" />
+            <select ref={sortControl} aria-label="مرتب‌سازی غذاها" aria-controls="menu-results" value={sort}
+              onChange={(event) => onSort(event.target.value as MenuSort)}
+            >
+              {menuSorts.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+            </select>
+            <ChevronDown className="menu-sort-chevron" size={14} aria-hidden="true" />
+          </label>
+          {(hasSelection || sort !== "menu") && <button className="menu-reset" type="button"
+            onClick={() => {
+              ((expanded ? showAll.current : filterToggle.current) ?? sortControl.current)
+                ?.focus({ preventScroll: true });
+              onReset();
+            }}
           >
-            {menuSorts.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
-          </select>
-          <ChevronDown className="menu-sort-chevron" size={14} aria-hidden="true" />
-        </label>
-        {(hasSelection || sort !== "menu") && <button className="menu-reset" type="button"
-          onClick={() => {
-            (showAll.current ?? sortControl.current)?.focus({ preventScroll: true });
-            onReset();
-          }}
-        >
-          <FilterX size={15} aria-hidden="true" /> بازنشانی
-        </button>}
+            <FilterX size={15} aria-hidden="true" /> بازنشانی
+          </button>}
+        </div>
       </div>
-    </div>
+      {preferences.length > 0 && <div className="menu-filter-drawer" id={drawerId} hidden={!expanded}>
+        <div className="preference-filters" role="group" aria-label="فیلتر سلیقه">
+          <button ref={showAll} type="button" aria-pressed={!hasSelection} aria-controls="menu-results" onClick={onShowAll}>
+            <span className="menu-filter-option-icon"><LayoutGrid size={16} aria-hidden="true" /></span>
+            <span>همه</span>
+            <span className="filter-count" aria-hidden="true">{formatNumber(totalCount)}</span>
+          </button>
+          {preferences.map(({ id, label, count: optionCount }) => {
+            const selected = selectedPreferences.includes(id);
+            const Icon = selected ? Check : preferenceIcons[id];
+            return (
+              <button type="button" key={id} aria-label={label} aria-pressed={selected} aria-controls="menu-results"
+                aria-describedby={countId + "-" + id} disabled={!selected && optionCount === 0}
+                onClick={() => onTogglePreference(id)}
+              >
+                <span className="menu-filter-option-icon"><Icon size={16} aria-hidden="true" /></span>
+                <span>{label}</span>
+                <span className="filter-count" aria-hidden="true">{formatNumber(optionCount)}</span>
+                <span className="sr-only" id={countId + "-" + id}>{formatNumber(optionCount)} نتیجه</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>}
+      {!expanded && hasSelection && <div className="menu-applied-filters" role="group" aria-label="فیلترهای فعال">
+        {preferences.filter(({ id }) => selectedPreferences.includes(id)).map(({ id, label }) => (
+          <button key={id} type="button" aria-label={"حذف فیلتر " + label}
+            onClick={() => {
+              filterToggle.current?.focus({ preventScroll: true });
+              onTogglePreference(id);
+            }}
+          ><span>{label}</span><X size={14} aria-hidden="true" /></button>
+        ))}
+      </div>}
+    </section>
   );
 }

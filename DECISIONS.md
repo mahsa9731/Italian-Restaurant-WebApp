@@ -37,6 +37,7 @@ This log records choices that shape Forno a Legna. When a decision changes, reco
 | D29 | Receipt navigation | Remove the return button beneath the receipt details. Use the dialog close control for normal dismissal and retain relevant payment and recovery actions. This updates D25. |
 | D30 | Centered filter panel | Place the filter and ordering controls in a centered, content-sized panel. Center each wrapped row and stack dense filter groups or narrow layouts. This updates the layout in D28. |
 | D31 | Vercel frontend | Add a Vercel build with a same-origin API route to the existing Cloudflare Worker and D1. Validate the frontend origin before forwarding mutations and keep account cookies scoped to the current storefront domain. |
+| D32 | Filter drawer | Group menu results and sorting in a compact toolbar. Use a collapsible grid for preference filters, with counts and selected states on the cards. Keep active filters visible and individually removable when the drawer is closed. This updates the layout in D30. |
 
 ## Decisions still open
 
