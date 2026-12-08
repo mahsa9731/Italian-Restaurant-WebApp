@@ -35,6 +35,7 @@ This log records choices that shape Forno a Legna. When a decision changes, reco
 | D27 | Category-specific pickup scenes | Give each of the ten catalog categories its own completion artwork and motion. For a mixed order, let customers switch among the categories in their order from one pickup notice. Add piadina from Romagna and Altamura bread from Puglia, each with its own image, story, and add-ons. This extends D25 and D26. |
 | D28 | Compact menu filters | Remove the enclosing filter panel and let controls wrap to their content. Allow compatible preferences to be combined within a category, show the matching count on each option, and disable options with zero matches. Keep the results announcement, ordering control, and reset accessible. |
 | D29 | Receipt navigation | Remove the return button beneath the receipt details. Use the dialog close control for normal dismissal and retain relevant payment and recovery actions. This updates D25. |
+| D30 | Centered filter panel | Place the filter and ordering controls in a centered, content-sized panel. Center each wrapped row and stack dense filter groups or narrow layouts. This updates the layout in D28. |
 
 ## Decisions still open
 

@@ -456,13 +456,24 @@
   --filter-text: #453b2c;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: .5rem .85rem;
+  gap: .45rem .7rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
   margin-block-end: 1.1rem;
+  padding: .48rem .6rem;
+  border: 1px solid #ded3bf;
+  border-radius: .9rem;
+  background: #fbf7eb;
+  box-shadow: 0 4px 12px #3a332b0c;
 }
+.menu-controls:has(.preference-filters > button:nth-child(7)) { flex-direction: column; }
 .preference-filters, .menu-control-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: .35rem;
   min-inline-size: 0;
@@ -1425,9 +1436,10 @@
   .menu-heading { min-height: 8.5rem; margin-block-end: .85rem; }
   .category-backdrop::before { background-position: center, 45% 45%; }
   .ingredient-scatter { --piece-scale: .66; }
-  .menu-controls { gap: .45rem; }
+  .menu-controls { flex-direction: column; padding: .42rem; }
   .preference-filters button { padding-inline: .43rem; }
   .menu-control-actions { gap: .4rem; }
+  .menu-sort select { field-sizing: content; min-inline-size: 7rem; }
   .italy-explorer { gap: .58rem; padding: .65rem; margin-block-end: .9rem; }
   .italy-categories { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .italy-category { grid-column: span 2; min-width: 0; padding-inline: .28rem; font-size: .84rem; }
@@ -1496,6 +1508,14 @@
 }
 
 @media (max-width: 23rem) {
+  .menu-control-actions:has(.menu-reset) {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .menu-control-actions:has(.menu-reset) .menu-result-count {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
   .dish-panel .toppings-grid { gap: .24rem; }
   .shortcut { font-size: .74rem; }
   .customize-actions .order-button { width: 100%; }
