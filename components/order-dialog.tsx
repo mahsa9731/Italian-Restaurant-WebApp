@@ -107,6 +107,10 @@ export function OrderDialog({ id, initial, backTo, onBack, onRestore, onWatch }:
   const payAtPickup = order?.payment_method === "at_pickup";
   const phase: KitchenPhase = remaining === 0 ? "pickup"
     : remaining !== null ? "preparing" : paid ? "receipt" : "payment";
+  const paymentUrl = phase === "payment" ? order?.checkout_url : null;
+  const canRetryPayment = order && phase === "payment" && !payAtPickup && !paymentUrl &&
+    order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired";
+  const canRestoreItems = order?.issue === "welcome_expired" && order.items.length > 0;
   const minutesLeft = remaining === null ? 0 : Math.floor(remaining / 60);
   const secondsLeft = remaining === null ? 0 : remaining % 60;
   const description = !order ? "وضعیت و جزئیات سفارش"
@@ -185,18 +189,17 @@ export function OrderDialog({ id, initial, backTo, onBack, onRestore, onWatch }:
               <div><dt>شناسهٔ سفارش</dt><dd><bdi dir="ltr">{order.order_id}</bdi></dd></div>
             </dl>
           </details>
-          <div className="order-actions">
-            {phase === "payment" && order.checkout_url && <Button asChild>
-              <a href={order.checkout_url}><CreditCard size={18} aria-hidden="true" /> ادامهٔ پرداخت</a>
+          {(paymentUrl || canRetryPayment || canRestoreItems) && <div className="order-actions">
+            {paymentUrl && <Button asChild>
+              <a href={paymentUrl}><CreditCard size={18} aria-hidden="true" /> ادامهٔ پرداخت</a>
             </Button>}
-            {phase === "payment" && !payAtPickup && !order.checkout_url && order.issue !== "gateway_unconfigured" && order.issue !== "welcome_expired" &&
+            {canRetryPayment &&
               <Button type="button" disabled={retrying} onClick={() => void retryPayment()}>
                 <CreditCard size={18} aria-hidden="true" /> {retrying ? "ارتباط با درگاه…" : "پرداخت سفارش"}
               </Button>}
-            {!!order.items.length && order.issue === "welcome_expired" && <Button type="button"
+            {canRestoreItems && <Button type="button"
               onClick={() => onRestore(order.items)}><ShoppingBag size={18} aria-hidden="true" /> بازگرداندن آیتم‌ها به سبد</Button>}
-            {backButton}
-          </div>
+          </div>}
         </>
       )}
     </>
