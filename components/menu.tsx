@@ -482,7 +482,7 @@ export function Menu() {
           )}
         </DialogContent>
       </Dialog>
-      <PickupReadyDialog orderId={pickupPopup.readyOrderId} onDismiss={pickupPopup.dismissReadyOrder} />
+      <PickupReadyDialog pickup={pickupPopup.readyPickup} onDismiss={pickupPopup.dismissReadyOrder} />
     </DirectionProvider>
   );
 }

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { categories, dishes, type CategoryId } from "./menu";
 import type { SubmittedOrder } from "./order";
 
-type PickupNotice = { id: string; scope: string; deadline: number; ready: boolean };
+type PickupNotice = { id: string; scope: string; deadline: number; ready: boolean; categories: CategoryId[] };
 
 export function usePickupReadyPopup(
   scope: string | undefined, lastOrderId: string | null, currentOrder: SubmittedOrder | null,
@@ -17,7 +18,15 @@ export function usePickupReadyPopup(
     if (watched.current.has(key)) return;
     watched.current.add(key);
     const deadline = performance.now() + (pickup.ready_at - pickup.server_time);
-    setNotices((current) => [...current, { id: order.order_id, scope, deadline, ready: false }]);
+    const orderedCategories = new Set<CategoryId>();
+    for (const { dishId } of order.items) {
+      const dish = dishes.find(({ id }) => id === dishId);
+      if (dish) orderedCategories.add(dish.category);
+    }
+    setNotices((current) => [...current, {
+      id: order.order_id, scope, deadline, ready: false,
+      categories: categories.filter(({ id }) => orderedCategories.has(id)).map(({ id }) => id),
+    }]);
   }, [scope]);
 
   useEffect(() => {
@@ -63,7 +72,7 @@ export function usePickupReadyPopup(
   }, [nextDeadline, scope]);
 
   return {
-    readyOrderId: ready?.id ?? null,
+    readyPickup: ready ?? null,
     watchOrder,
     dismissReadyOrder: () => setNotices((current) => current.filter((notice) => notice !== ready)),
   };

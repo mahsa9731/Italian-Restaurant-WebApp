@@ -60,8 +60,14 @@
   --plate-size: clamp(8rem, 31dvh, 13rem);
 }
 
+.content[data-many-scenes] .scene {
+  block-size: clamp(7rem, 25dvh, 10rem);
+  --plate-size: clamp(6.6rem, 23dvh, 9.5rem);
+}
+
 .plate,
-.pizza {
+.pizza,
+.serving {
   position: absolute;
   inset: 53% auto auto 50%;
   aspect-ratio: 1;
@@ -75,6 +81,13 @@
 }
 
 .pizza { inline-size: calc(var(--plate-size) * .75); }
+.serving { inline-size: calc(var(--plate-size) * .71); }
+.scene[data-vessel="bowl"] .serving { inline-size: var(--plate-size); filter: drop-shadow(0 .45rem .38rem #72552965); }
+.scene[data-vessel="glass"] .serving { inline-size: var(--plate-size); block-size: 92%; }
+.scene[data-vessel="glass"] .check { inset-inline-start: auto; left: calc(50% + var(--plate-size) * .18); }
+.scene[data-scene="dessert"] { background: radial-gradient(ellipse at center, #eac7b075, transparent 70%); }
+.scene[data-scene="drinks"] { background: radial-gradient(ellipse at center, #f8cb8f80, transparent 70%); }
+.scene[data-scene="sides"] { background: radial-gradient(ellipse at center, #d2e0bc99, transparent 70%); }
 
 .pizza img {
   position: absolute;
@@ -112,6 +125,66 @@
 
 .check svg { inline-size: 1.4rem; block-size: 1.4rem; }
 
+.finish {
+  position: absolute;
+  inset: 52% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+.finish i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: .29rem;
+  block-size: .22rem;
+  border-radius: 40%;
+  background: #e4ba79;
+  opacity: 0;
+  --x: -1.65rem;
+  --y: .85rem;
+  --delay: .61s;
+}
+
+.finish i:nth-child(2) { --x: .6rem; --y: -.55rem; --delay: .72s; }
+.finish i:nth-child(3) { --x: -1rem; --y: -1.4rem; --delay: .83s; }
+.finish i:nth-child(4) { --x: 1.65rem; --y: .6rem; --delay: .9s; }
+.finish i:nth-child(5) { --x: .2rem; --y: 1.1rem; --delay: 1s; }
+.finish[data-finish="cheese"] i { background: #fff3cc; box-shadow: 0 0 .11rem #75544171; }
+.finish[data-finish="cocoa"] i { background: #824d32; border-radius: 50%; }
+.finish[data-finish="steam"] i { inline-size: .3rem; block-size: 1.18rem; background: #fff3d4; filter: blur(1.8px); }
+.finish[data-finish="bubbles"] i {
+  inline-size: .37rem;
+  aspect-ratio: 1;
+  block-size: auto;
+  border: 1px solid #fff9dc;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.sceneOptions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem;
+}
+
+.sceneOptions button {
+  min-block-size: 2.75rem;
+  padding: .25rem .65rem;
+  border: 1px solid #c5c6ad;
+  border-radius: .65rem;
+  background: #fffdf6;
+  color: #364831;
+  font-size: .85rem;
+}
+
+.sceneOptions button:hover,
+.sceneOptions button[aria-pressed="true"] { border-color: #687951; background: #e9eddc; }
+.sceneOptions button[aria-pressed="true"] { font-weight: 700; }
+.sceneOptions button:focus-visible { outline: 2px solid #3c5733; outline-offset: 2px; }
+
 .code {
   display: inline-flex;
   align-items: center;
@@ -144,6 +217,21 @@
   .finished { animation: add-toppings .38s 1.12s both; }
   .ingredient { animation: drop-ingredient .7s var(--delay) both; }
   .check { animation: stamp-check .38s 1.83s both; }
+  .scene:not([data-scene="pizza"]) .plate { animation-delay: .12s; }
+  .serving { animation-duration: 1.65s; animation-timing-function: cubic-bezier(.2, .75, .3, 1); animation-fill-mode: both; }
+  .scene[data-scene="pasta"] .serving { animation-name: twirl-pasta; }
+  .scene[data-scene="risotto"] .serving { animation-name: spoon-risotto; }
+  .scene[data-scene="mains"] .serving { animation-name: slide-main; }
+  .scene[data-scene="antipasti"] .serving { animation-name: set-antipasti; }
+  .scene[data-scene="soups"] .serving { animation-name: serve-soup; }
+  .scene[data-scene="sides"] .serving { animation-name: toss-salad; }
+  .scene[data-scene="bread"] .serving { animation-name: tip-bread; }
+  .scene[data-scene="dessert"] .serving { animation-name: set-dessert; }
+  .scene[data-scene="drinks"] .serving { animation-name: set-glass; }
+  .scene[data-scene="sides"] .ingredient { animation-name: toss-garnish; }
+  .finish i { animation: fall-finish .65s var(--delay) both; }
+  .finish[data-finish="steam"] i { animation-name: rise-finish; animation-delay: calc(var(--delay) + .27s); }
+  .finish[data-finish="bubbles"] i { animation-name: rise-finish; animation-delay: calc(var(--delay) + .43s); }
 }
 
 @keyframes serve-plate {
@@ -172,4 +260,78 @@
   0% { opacity: 0; transform: scale(.3); }
   75% { opacity: 1; transform: scale(1.13); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes twirl-pasta {
+  0% { opacity: 0; transform: translate(-50%, -68%) rotate(-155deg) scale(.43); }
+  52% { opacity: 1; transform: translate(-50%, -60%) rotate(54deg) scale(.91); }
+  100% { transform: translate(-50%, -50%) rotate(12deg) scale(1); }
+}
+
+@keyframes spoon-risotto {
+  0% { opacity: 0; transform: translate(-72%, -84%) rotate(-21deg) scale(.67, .82); }
+  68% { opacity: 1; transform: translate(-50%, -47%) rotate(4deg) scale(1.06, .94); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes slide-main {
+  0% { opacity: 0; transform: translate(-108%, -47%) rotate(-13deg); }
+  67% { opacity: 1; transform: translate(-44%, -50%) rotate(4deg); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes set-antipasti {
+  0% { opacity: 0; transform: translate(-19%, -76%) rotate(25deg) scale(.84); }
+  63% { opacity: 1; transform: translate(-49%, -46%) rotate(-5deg) scale(1.05); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes serve-soup {
+  0% { opacity: 0; transform: translate(-50%, -19%) scale(.87); }
+  64% { opacity: 1; transform: translate(-50%, -54%) scale(1.02); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes toss-salad {
+  0% { opacity: 0; transform: translate(-56%, -34%) scale(.72); }
+  38% { opacity: 1; transform: translate(-50%, -74%) rotate(-13deg) scale(.93); }
+  72% { transform: translate(-50%, -48%) rotate(6deg) scale(1.04); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes tip-bread {
+  0% { opacity: 0; transform: translate(-65%, -80%) rotate(-29deg) scale(.87); }
+  52% { opacity: 1; transform: translate(-49%, -48%) rotate(6deg) scale(1.02); }
+  78% { transform: translate(-50%, -54%) rotate(-3deg); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes set-dessert {
+  0% { opacity: 0; transform: translate(-50%, -80%) scale(1.08); }
+  58% { opacity: 1; transform: translate(-50%, -50%) scale(.97); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes set-glass {
+  0% { opacity: 0; transform: translate(-50%, -74%) rotate(-12deg) scale(.91); }
+  65% { opacity: 1; transform: translate(-50%, -46%) rotate(3deg); }
+  100% { transform: translate(-50%, -50%); }
+}
+
+@keyframes toss-garnish {
+  0% { opacity: 0; transform: translate(calc(var(--x) * 1.7), calc(var(--y) + .85rem)) scale(.7); }
+  42% { opacity: 1; transform: translate(var(--x), calc(var(--y) - 2.8rem)) rotate(var(--turn)); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.6); }
+}
+
+@keyframes fall-finish {
+  0% { opacity: 0; transform: translate(var(--x), calc(var(--y) - 2em)) rotate(50deg); }
+  30% { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)); }
+}
+
+@keyframes rise-finish {
+  0% { opacity: 0; transform: translate(calc(var(--x) * .7), var(--y)) scale(.55); }
+  38% { opacity: .85; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) - 1.9rem)) scale(1.15); }
 }

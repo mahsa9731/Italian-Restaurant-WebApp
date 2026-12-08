@@ -1,6 +1,6 @@
 # Forno a Legna
 
-A Persian-language menu and ordering app for **Forno a Legna**, a single Italian restaurant. Explore 67 items across ten categories, including three regional breads alongside antipasti, soups, pasta, risotto, pizza, mains, salads and sides, desserts, and drinks. Customize an order and discover the story behind each item with Giulia Moretti, the illustrated chef and host.
+A Persian-language menu and ordering app for **Forno a Legna**, a single Italian restaurant. Explore 69 items across ten categories, including five regional breads alongside antipasti, soups, pasta, risotto, pizza, mains, salads and sides, desserts, and drinks. Customize an order and discover the story behind each item with Giulia Moretti, the illustrated chef and host.
 
 [Open the live demo](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/) · [Explore the drinks menu](https://miz-italiai-pasta.stillmockingbird3.chatgpt.site/#category-drinks)
 

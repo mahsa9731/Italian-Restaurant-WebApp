@@ -32,6 +32,7 @@ This log records choices that shape Forno a Legna. When a decision changes, reco
 | D24 | Counter pickup | Record the payment method and the longest catalog preparation time on each new order. Start the estimated countdown at order registration for counter payments and at verified payment for online orders. Show a collection prompt when the countdown ends. The timer represents an estimate, and staff handle counter payment and collection. This extends D15 and replaces the new-order display in D17. |
 | D25 | Italian breads and receipt order | Add a tenth category for three regional Italian breads with Turin as the category backdrop. Keep category rows filled at tablet and desktop widths and use three- and two-column rows on phones. Place receipt details before the action for returning to the cart, account history, or tracking. |
 | D26 | Pickup announcement | Show a one-time dialog for an active order when its estimated preparation ends, including while the customer browses the menu. Use the existing receipt deadline, show the pickup code, and restore focus on dismissal. Show the final artwork immediately when reduced motion is requested. |
+| D27 | Category-specific pickup scenes | Give each of the ten catalog categories its own completion artwork and motion. For a mixed order, let customers switch among the categories in their order from one pickup notice. Add piadina from Romagna and Altamura bread from Puglia, each with its own image, story, and add-ons. This extends D25 and D26. |
 
 ## Decisions still open
 

@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { categories, dishes, restaurantMenu, toppings, type CartLine } from "../lib/menu";
 
 // Increment when any dish, price, category, or add-on in the published menu changes.
-const revision = 2;
+const revision = 3;
 const catalog = {
   revision,
   categories,
